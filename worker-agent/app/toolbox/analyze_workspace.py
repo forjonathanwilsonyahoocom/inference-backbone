@@ -54,6 +54,7 @@ def analyze_workspace(
                          command=command,
                          timeout_seconds=timeout_seconds)
     
+    resp = None
     try:
         resp = requests.post("http://docker-broker:8000/on_demand", json=payload.model_dump(), timeout=int(timeout_seconds * 1.2))
         resp.raise_for_status()
@@ -64,7 +65,7 @@ def analyze_workspace(
         return parsed.model_dump_json(indent=2)
         
     except Exception as e:
-        print(f"failed to run_in_workspace with {e} while parsing json {resp.json()} ")
+        print(f"failed to run_in_workspace with {e} while parsing json {resp} ")
         error_return = RunResponse(exit_code=1,
                                    timed_out = False,
                                    logs = f"error: {str(e)}")
