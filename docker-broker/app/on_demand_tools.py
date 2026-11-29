@@ -18,7 +18,6 @@ docker_client = docker.from_env()
 # The caller chooses a logical runtime, never an arbitrary image.
 ON_DEMAND_BUILD_DIRS = {
     "ast": "./plugin_builds/ast_outline",
-    "text": "./plugin_builds/text_analysis",
 }
 
 DEFAULT_ENV_PER_IMAGE = {}

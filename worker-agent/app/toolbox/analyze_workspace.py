@@ -22,8 +22,8 @@ def analyze_workspace(
         A short description of what the call is about, hint for summarization and retrieval.
     with_tool : str
         Supported tools: 
-            ast : (recursive abstract syntax tree outline).
-            text : (recursive text natural language digest).
+            outline : (recursive abstract syntax tree outline).
+            digest : (recursive text digest).
     cwd : str
         Working directory relative to the workspace root.
     timeout_seconds : int, optional
@@ -40,8 +40,8 @@ def analyze_workspace(
     if cwd.startswith("./"):
         cwd = cwd[2:]
     
-    tool_commands = {"ast" :  ["outline", "./"], #NOTE to developer, the ./ here is relative to the specified cwd
-                     "text" : ["--ext", "*.*"],
+    tool_commands = {"outline" :  ["outline", "./"], #NOTE to developer, the ./ here is relative to the specified cwd
+                     "digest" :  ["digest", "./"],
                     } 
                     
     command = tool_commands.get(with_tool, None)
@@ -50,7 +50,7 @@ def analyze_workspace(
         raise Exception(f"the specified tool {with_tool} is not supported, try one of {tool_commands.keys()}")
     
     payload = RunRequest(workspace=cwd,
-                         runtime=with_tool,
+                         runtime="ast",
                          command=command,
                          timeout_seconds=timeout_seconds)
     
