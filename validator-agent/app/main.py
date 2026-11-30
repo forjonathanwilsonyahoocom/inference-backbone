@@ -29,7 +29,7 @@ def get_ollama_config(model: str = None, model_context: int = None, model_temp: 
     
     config = {
         "base_url": os.getenv("OLLAMA_URL", "http://10.42.0.192:11434"),
-        "model": os.getenv("GEN_MODEL", "gpt-oss:20b"),
+        "model": model if model is not None else os.getenv("GEN_MODEL", "gpt-oss:20b"),
         "temperature": model_temp if model_temp is not None else default_temp,
         "num_ctx": model_context if model_context is not None else default_num_ctx,
     }
@@ -116,15 +116,6 @@ async def make_episode(req: EpisodeRequest) -> Episode:
     config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp)
     llm = create_llms(config)
     episode_llm = llm.with_structured_output(Episode)
-    episode = await extract_episode(
-        config=config,
-        metrics=METRICS,
-        llm = episode_llm, 
-        req = report
-    )
-    await ingest_episode(config, req.execution_id, episode)
-    
-    return episode
     episode = await extract_episode(
         config=config,
         metrics=METRICS,
