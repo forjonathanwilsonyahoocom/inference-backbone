@@ -24,7 +24,7 @@ def project_for_worker(item: ExtendedAgentStateItem[Hypothesis]) -> Optional[str
         action_str = delta.action.value.upper()
         latest_id_str = delta.latest_id if delta.latest_id else "N/A"
         text_str = delta.text if delta.text else "N/A"
-        delta_lines.append(f"  - Action: {action_str}, Latest ID: {latest_id_str}, Text: {text_str[:50]}...") # Truncate text for brevity
+        delta_lines.append(f"  - Action: {action_str}, Latest ID: {latest_id_str}, Text: {text_str[:100]}...") # Truncate text for brevity
     
     return f"- Hypothesis (ID: {item.id}): '{item.contains.hypothesis}'\n" + "\n".join(delta_lines)
 

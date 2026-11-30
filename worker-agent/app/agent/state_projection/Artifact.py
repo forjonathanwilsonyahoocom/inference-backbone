@@ -12,7 +12,7 @@ def project_for_worker(item: ExtendedAgentStateItem[Artifact]) -> Optional[str]:
         return None
 
     # Return markdown string with element details
-    return f"Artifact ID: {item.id} | Type: {item.contains.type} | Location: {item.contains.location} | Value Snippet: {item.contains.value[:50]}..."
+    return f"Artifact ID: {item.id} | Type: {item.contains.type} | Location: {item.contains.location} | Value Snippet: {item.contains.value[:200]}..."
 
 def project_for_delta(item: ExtendedAgentStateItem[Artifact]) -> Dict:
     """

@@ -14,7 +14,7 @@ def project_for_worker(item: ExtendedAgentStateItem[CompletedStep]) -> Optional[
     # Return markdown string with element details
     return (
         f"Completed Step ID: {item.id} | Step: {item.contains.step} | "
-        f"Confidence: {item.contains.confidence:.2f} | Result Snippet: {item.contains.result[:50]}..."
+        f"Confidence: {item.contains.confidence:.2f} | Result Snippet: {item.contains.result[:100]}..."
     )
 
 def project_for_delta(item: ExtendedAgentStateItem[CompletedStep]) -> Dict:

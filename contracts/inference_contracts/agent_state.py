@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, List, Literal
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, Field
 from contracts.inference_contracts.validations import ArtifactId
 
 # --------------------------------------------------------------------------- #
@@ -13,9 +13,9 @@ ArtifactType = Literal["file", "web_fetch", "llm_intent"]
 
 class Artifact(BaseModel):
     """Represents a useful fragment of a tool’s output."""
-    location: str
+    location: str = Field(description="filename or source of Artifact")
     type: ArtifactType
-    value: str
+    value: str = Field(description="a snippet from the artifact")
 
     @field_validator("location", "value")
     @classmethod
@@ -30,7 +30,7 @@ class Artifact(BaseModel):
 # --------------------------------------------------------------------------- #
 class Observation(BaseModel):
     statement: str
-    source: str
+    source: str = Field(description="filename or source of Observation")
     confidence: float
 
     @field_validator("statement", "source")
