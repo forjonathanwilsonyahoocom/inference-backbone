@@ -73,8 +73,10 @@ async def health():
 @app.post("/extract_claims")
 async def extract_claims(req: ClaimsRequest):
     config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp)
-    final_answer_events = await fetch_events("final_answer", req.execution_id)
+    llm = create_llms(config)
     
+    final_answer_events = await fetch_events("final_answer", req.execution_id)
+    task_events = await fetch_events("task", req.execution_id)
     # Assuming the first element contains the required content
     task_content = task_events[0].get("content", "No task content found.") if task_events else "No task content found."
     final_answer_content = final_answer_events[0].get("content", "No final answer content found.") if final_answer_events else "Might be done, appears to have exhausted turns or crashed."
