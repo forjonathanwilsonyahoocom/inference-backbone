@@ -22,18 +22,25 @@ def init_metrics() -> MetricsWrapper:
     metrics = MetricsWrapper("validator-agent")
     return metrics
     
-def get_ollama_config() -> dict:
-    return {
+def get_ollama_config(model: str = None, model_context: int = None, model_temp: float = None) -> dict:
+    # Default values based on create_llms defaults
+    default_temp = 0.01
+    default_num_ctx = 40960
+    
+    config = {
         "base_url": os.getenv("OLLAMA_URL", "http://10.42.0.192:11434"),
         "model": os.getenv("GEN_MODEL", "gpt-oss:20b"),
+        "temperature": model_temp if model_temp is not None else default_temp,
+        "num_ctx": model_context if model_context is not None else default_num_ctx,
     }
+    return config
 
 def create_llms(config: dict) -> ChatOllama:
     llm = ChatOllama(
         model=config["model"],
         base_url=config["base_url"],
-        temperature=0.01,
-        num_ctx=40960,
+        temperature=config["temperature"],
+        num_ctx=config["num_ctx"],
     )
     return llm
     
@@ -41,12 +48,21 @@ def create_llms(config: dict) -> ChatOllama:
 #they are only separate to support that possibility  
 class ClaimsRequest(BaseModel):
     execution_id: str
+    model: str = None
+    model_context: int = None
+    model_temp: float = None
 
 class ValidateRequest(BaseModel):
     execution_id: str
+    model: str = None
+    model_context: int = None
+    model_temp: float = None
     
 class EpisodeRequest(BaseModel):
     execution_id: str
+    model: str = None
+    model_context: int = None
+    model_temp: float = None
     
 app = FastAPI()
 
@@ -56,10 +72,7 @@ async def health():
 
 @app.post("/extract_claims")
 async def extract_claims(req: ClaimsRequest):
-    config = get_ollama_config()
-    llm = create_llms(config)
-    
-    task_events = await fetch_events("task", req.execution_id)
+    config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp)
     final_answer_events = await fetch_events("final_answer", req.execution_id)
     
     # Assuming the first element contains the required content
@@ -79,7 +92,7 @@ async def extract_claims(req: ClaimsRequest):
     
 @app.post("/validate")
 async def validate(req: ValidateRequest):
-    config = get_ollama_config()
+    config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp)
     llm = create_llms(config)
     
     claim_events = await fetch_events("claim", req.execution_id)
@@ -100,9 +113,18 @@ async def validate(req: ValidateRequest):
 async def make_episode(req: EpisodeRequest) -> Episode:
     file_names = await get_full_trace_file_names(req.execution_id)
     report = await assemble_report_from_files(file_names)
-    config = get_ollama_config()
+    config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp)
     llm = create_llms(config)
     episode_llm = llm.with_structured_output(Episode)
+    episode = await extract_episode(
+        config=config,
+        metrics=METRICS,
+        llm = episode_llm, 
+        req = report
+    )
+    await ingest_episode(config, req.execution_id, episode)
+    
+    return episode
     episode = await extract_episode(
         config=config,
         metrics=METRICS,
