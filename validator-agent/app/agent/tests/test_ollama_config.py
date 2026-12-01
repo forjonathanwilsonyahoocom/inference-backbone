@@ -1,6 +1,6 @@
 import pytest
 import os
-from inference_backbone.validator_agent.app.main import get_ollama_config, ClaimsRequest
+from main import get_ollama_config, ClaimsRequest
 
 # Mock environment variables if needed for isolated testing
 # os.environ["OLLAMA_URL"] = "http://mock-ollama:11434"
