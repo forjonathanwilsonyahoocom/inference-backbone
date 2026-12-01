@@ -70,8 +70,8 @@ async def agent_state_ingest(payload: InfoContainer[Dict]) -> Dict:
             for section in ["artifacts", "observations", "understandings", "hypotheses", "completed_steps"]:
                 section_id = str(uuid.uuid4())
                 for i, section_item_extended in enumerate(payload.contains.get("state_parts",{}).get(section, [])):
-                    section_item_id = section_item_extended.id
-                    section_item = section_item_extended.get("contains", {})
+                    section_item_id = section_item_extended["id"] #no fallback here missing id is failure
+                    section_item = section_item_extended["contains"] #no fallback here missing id is failure
                     section_item_text = ""
                     for field, field_info in section_item.items():
                         section_item_text += f"{field}={field_info}\n"
