@@ -23,10 +23,16 @@ def test_artifact_projection():
 
     # Setup mock deltas
     mock_delta_no_retire = ElementDelta(action = DeltaAction.REFINE,
-                                        confidence = 0.9)
+                                        confidence = 0.9,
+                                        modifies_id = "required",
+                                        latest_id = "required",
+                                        text = "required",)
 
     mock_delta_retire = ElementDelta(action = DeltaAction.RETIRE,
-                                     confidence = 0.9)
+                                     confidence = 0.9,
+                                     modifies_id = "required",
+                                     latest_id = "required",
+                                     text = "required",)
 
     # Test case 1: No RETIRE -> Should return markdown
     item_safe = create_mock_item(mock_artifact, [mock_delta_no_retire], "art_1_1")
@@ -54,10 +60,16 @@ def test_completed_step_projection():
 
     # Setup mock deltas
     mock_delta_no_retire =ElementDelta(action = DeltaAction.REFINE,
-                                       confidence = 0.9)
+                                       confidence = 0.9,
+                                       modifies_id = "required",
+                                       latest_id = "required",
+                                       text = "required",)
 
     mock_delta_retire =  ElementDelta(action = DeltaAction.RETIRE,
-                                      confidence = 0.9)
+                                      confidence = 0.9,
+                                      modifies_id = "required",
+                                      latest_id = "required",
+                                      text = "required",)
 
     # Test case 1: No RETIRE -> Should return markdown
     item_safe = create_mock_item(mock_step, [mock_delta_no_retire], "com_1_1")
@@ -85,16 +97,22 @@ def test_understanding_projection():
 
     # Setup mock deltas
     mock_delta_no_retire = ElementDelta(action = DeltaAction.REFINE,
-                                        confidence = 0.9)
+                                        confidence = 0.9,
+                                        modifies_id = "required",
+                                        latest_id = "required",
+                                        text = "required",)
 
     mock_delta_retire = ElementDelta(action = DeltaAction.RETIRE,
-                                     confidence = 0.9)
+                                     confidence = 0.9,
+                                     modifies_id = "required",
+                                     latest_id = "required",
+                                     text = "required",)
 
     # Test case 1: No RETIRE -> Should return markdown
     item_safe = create_mock_item(mock_understanding, [mock_delta_no_retire], "und_1_1")
     worker_output_safe = proj_worker_understanding(item_safe)
     assert worker_output_safe is not None
-    assert "- Understanding (ID: und_1_1): 'test concept'\n  - Action: REFINE, Latest ID: N/A, Text: N/A..." in worker_output_safe
+    assert "- Understanding (ID: und_1_1): 'test concept'\n  - Action: REFINE, Latest ID: required, Text: required..." in worker_output_safe
 
     # Test case 2: Contains RETIRE -> Should return None
     item_retired = create_mock_item(mock_understanding, [mock_delta_retire], "und_1_2")
@@ -118,10 +136,16 @@ def test_hypothesis_projection():
 
     # Setup mock deltas
     mock_delta_no_retire = ElementDelta(action = DeltaAction.REFINE,
-                                        confidence = 0.9)
+                                        confidence = 0.9,
+                                        modifies_id = "required",
+                                        latest_id = "required",
+                                        text = "required",)
 
     mock_delta_retire = ElementDelta(action = DeltaAction.RETIRE,
-                                     confidence = 0.9)
+                                     confidence = 0.9,
+                                     modifies_id = "required",
+                                     latest_id = "required",
+                                     text = "required",)
 
     # Test case 1: No RETIRE -> Should return markdown
     item_safe = create_mock_item(mock_hypothesis, [mock_delta_no_retire], "hyp_1_1")

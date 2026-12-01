@@ -10,12 +10,14 @@ from contracts.inference_contracts.agent_state_extended import (
 #use the item id prefix as a section name match
 def _find_extended_item_by_id(aggregate: ExtendedAgentState, item_id: str) -> Optional[ExtendedAgentStateItem]:
     if item_id is not None:
-        section_starts_with = item_id.split("_")[0]
-        for section, items in aggregate.state_parts.items():
-            if section.startswith(section_starts_with):
-                for item in items:
-                    if item.id == item_id:
-                        return item
+        parts = item_id.split("_")
+        if len(parts) > 1:
+            section_starts_with = item_id.split("_")[1]
+            for section, items in aggregate.state_parts.items():
+                if section.startswith(section_starts_with):
+                    for item in items:
+                        if item.id == item_id:
+                            return item
     return None
     
 def apply_delta_to_aggregate(metrics: MetricsWrapper,  
@@ -37,14 +39,18 @@ def apply_delta_to_aggregate(metrics: MetricsWrapper,
         for delta in deltas:
             target = _find_extended_item_by_id(aggregate, delta.modifies_id)
             source = _find_extended_item_by_id(aggregate, delta.latest_id)
+            
+            target_type = delta.modifies_id.split("_")[1] if target is not None else delta.modifies_id
+            source_type = delta.latest_id.split("_")[1] if source is not None else delta.latest_id
+                
             if target and source:
-                metrics.emit(metrics.get_counter_message(f"distillation_{delta.latest_id[:3]}_{delta.action.value}_{delta.modifies_id[:3]}", f"{section} state observed"))
+                metrics.emit(metrics.get_counter_message(f"distillation_{source_type}_{delta.action.value}_{target_type}", f"{section} state observed"))
                 target.deltas.append(delta)
             else:
                 if target is None:
-                    metrics.emit(metrics.get_counter_message(f"distillation_{delta.modifies_id[:3]}_hallucination", f"{delta.modifies_id[:3]} hallucination observed"))
+                    metrics.emit(metrics.get_counter_message(f"distillation_{target_type}_hallucination", f"{target_type} hallucination observed"))
                 if source is None:
-                    metrics.emit(metrics.get_counter_message(f"distillation_{delta.latest_id[:3]}_hallucination", f"{delta.latest_id[:3]} hallucination observed"))
+                    metrics.emit(metrics.get_counter_message(f"distillation_{source_type}_hallucination", f"{source_type} hallucination observed"))
                 print("delta contains hallucination", delta)
     
     return aggregate
