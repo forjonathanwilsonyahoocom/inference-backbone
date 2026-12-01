@@ -23,7 +23,6 @@ from projections.graphdb.turtle import write_object_to_graphdb
 
 ingest_agent_state_router = APIRouter()
 
-@ingest_agent_state_router.post("/ingest/agent_state")
 
 registered_types = {"artifacts" : Artifact,
                     "observations" : Observation,
@@ -35,6 +34,7 @@ registered_types = {"artifacts" : Artifact,
 def get_type_by_name(section):
     return registered_types.get(section, Dict)
     
+@ingest_agent_state_router.post("/ingest/agent_state")
 async def agent_state_ingest(payload: InfoContainer[Dict]) -> Dict:
     """
     /ingest/agent_state endpoint takes the distillation object from the distillation agent
