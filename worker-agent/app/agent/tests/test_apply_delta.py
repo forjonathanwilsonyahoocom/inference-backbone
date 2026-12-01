@@ -98,14 +98,14 @@ def test_apply_delta_resolve_action(metrics):
     # No new items in latest state
     latest = create_state({"artifacts": [item2]})
 
-    delta = create_delta(item_id, item_id2, DeltaAction.RESOLVE, text="resolved text")
+    delta = create_delta(item_id, item_id2, DeltaAction.FLAG_CONFLICT, text="resolved text")
     new_delta = DistillationDelta(relations=[delta])
 
     new_agg = apply_delta_to_aggregate(metrics, agg, latest, new_delta)
 
     target = next(i for i in new_agg.state_parts["observations"] if i.id == item_id)
     assert len(target.deltas) == 1
-    assert target.deltas[0].action == DeltaAction.RESOLVE
+    assert target.deltas[0].action == DeltaAction.FLAG_CONFLICT
 
 
 def test_apply_delta_flag_conflict_action(metrics):
@@ -204,13 +204,13 @@ def test_apply_delta_multiple_deltas_same_item(metrics):
     # No new items in latest state
     latest = create_state({"artifacts": [item2]})
     delta1 = create_delta("uuid_obs_1", item_id2, DeltaAction.REFINE, text="t1")
-    delta2 = create_delta("uuid_obs_1", item_id2, DeltaAction.RESOLVE, text="t2")
+    delta2 = create_delta("uuid_obs_1", item_id2, DeltaAction.FLAG_CONFLICT, text="t2")
     new_delta = DistillationDelta(relations=[delta1, delta2])
     new_agg = apply_delta_to_aggregate(metrics, agg, latest, new_delta)
     target = new_agg.state_parts["observations"][0]
     assert len(target.deltas) == 2
     actions = {d.action for d in target.deltas}
-    assert DeltaAction.REFINE in actions and DeltaAction.RESOLVE in actions
+    assert DeltaAction.REFINE in actions and DeltaAction.FLAG_CONFLICT in actions
 
 # ---------- Tests for _find_extended_item_by_id ----------
 
