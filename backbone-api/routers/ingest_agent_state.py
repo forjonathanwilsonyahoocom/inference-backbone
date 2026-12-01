@@ -18,10 +18,13 @@ from projections.graphdb.turtle import write_object_to_graphdb
 ingest_agent_state_router = APIRouter()
 
 @ingest_agent_state_router.post("/ingest/agent_state")
-async def agent_state_ingest(payload: InfoContainer[AgentState]) -> Dict:
+async def agent_state_ingest(payload: InfoContainer[Dict]) -> Dict:
     """
     /ingest/agent_state endpoint takes the distillation object from the distillation agent
     and chunks into weaviate and saves the state object
+    
+    we say "Dict" here because the type is the ExtendedAgentState and the nested generics 
+    confuse the validator. just don't call this endpoint with garbage and it wont break
     """
                                
     weaviate_client = get_weaviate_client()
@@ -49,8 +52,9 @@ async def agent_state_ingest(payload: InfoContainer[AgentState]) -> Dict:
             chunk_ids = []
             for section in ["artifacts", "observations", "understandings", "hypotheses", "completed_steps"]:
                 section_id = str(uuid.uuid4())
-                for i, section_item in enumerate(getattr(payload.contains, section, [])):
-                    section_item_id = f"{section_id}-{i}"
+                for i, section_item_extended in enumerate(payload.contains.state_parts.get(section, [])):
+                    section_item_id = section_item_extended.id
+                    section_item = section_item_extended.contains
                     section_item_text = ""
                     for field, field_info in type(section_item).model_fields.items():
                         section_item_text += str(getattr(section_item, field, ""))

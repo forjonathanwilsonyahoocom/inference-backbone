@@ -5,7 +5,6 @@ from typing import Any, Dict, Optional
 from pydantic import BaseModel, Field
 from contracts.inference_contracts.evidence import Evidence
 from contracts.inference_contracts.agent_state_delta import DistillationDelta
-from contracts.inference_contracts.agent_state import AgentState
 from contracts.inference_contracts.task import Task
 from contracts.inference_contracts.worker_agent_request import AgentRequest
 from contracts.inference_contracts.final_answer import FinalAnswer
@@ -53,11 +52,11 @@ def ingest_tool_event(execution_id: str, tool_event: ToolEvent) -> None:
         print(f"[Evidence ingestion] failed for event {tool_event}: {e}")
 
 
-def ingest_agent_state(state: AgentState, info: InfoNode) -> None:
+def ingest_agent_state(state: ExtendedAgentState, info: InfoNode) -> None:
     resp = None
     try:
-        payload = InfoContainer[AgentState](info=info,
-                                            contains=state)
+        payload = InfoContainer[ExtendedAgentState](info=info,
+                                                    contains=state)
    
         resp = requests.post("http://backbone-api:8000/ingest/agent_state", json=payload.model_dump(mode="json"), timeout=10)
         resp.raise_for_status()

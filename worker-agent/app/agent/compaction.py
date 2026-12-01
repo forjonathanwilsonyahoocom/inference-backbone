@@ -112,9 +112,10 @@ def get_distillation(config: AgentRequest,
                     instance_number_start=compact.upto,
                     instance_number_end=upto,
                     )
-        ingest_agent_state(agent_state_facts, info)
             
         extended = extend_state(config, metrics, upto, agent_state_facts)
+               
+        ingest_agent_state(extended, info)
         
         compact.upto = upto
         compact.fallback = ""
