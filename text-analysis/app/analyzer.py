@@ -290,12 +290,12 @@ def hacky_make_input_for_episode_extractor(result: TextAnalysis):
                
         support_edges = ref_map.get("claim_evidence_edge",{}).get(evidence["evidence_id"], [])
         if support_edges:
-            report.append(f"""## supporting evidence from {evidence["evidence_type"]}, {evidence["summary"]}""")
+            report.append(f"""## supporting evidence id `{evidence["evidence_id"]}` from {evidence["evidence_type"]}, {evidence["summary"]}""")
             report.append("### possible support for claims:")
             for edge in support_edges:
-                report.append(f""" * {ref_map.get("claim", {}).get(edge["claim_id"], {}).get("summary", "")}""")
+                report.append(f""" * claim id {edge["claim_id"]} {ref_map.get("claim", {}).get(edge["claim_id"], {}).get("summary", "")}""")
         else:
-            report.append(f"""{evidence['iteration']}) additional event {evidence["evidence_type"]}, {evidence["summary"]}""")
+            report.append(f"""{evidence['iteration']}) additional evidence id `{evidence["evidence_id"]}`  {evidence["evidence_type"]}, {evidence["summary"]}""")
         
         last_iteration = evidence["iteration"]
 

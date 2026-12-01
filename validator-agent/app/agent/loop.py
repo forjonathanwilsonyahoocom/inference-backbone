@@ -143,6 +143,7 @@ async def handle_validation(
                 else:
                     metrics.emit(support_metric_labeler({"support" : "un-supporting considered"}))
             else:
+                print("unknown claim id ref", claim_id, support_obj)
                 metrics.emit(support_metric_labeler({"support" : "unknown claim id ref"}))
 
     #assert the LLM used the claim ids from the input list
