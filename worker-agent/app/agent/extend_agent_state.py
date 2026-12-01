@@ -13,7 +13,7 @@ def extend_item(execution_id: str,
                 state_part: Any) -> ExtendedAgentStateItem:
     t = type(state_part)
     return ExtendedAgentStateItem[t](
-        id=f"{t.__name__.lower()[:3]}_{iteration_id}_{item_id}",
+        id=f"{execution_id}_{t.__name__.lower()[:3]}_{iteration_id}_{item_id}",
         contains=state_part,
     )
 
