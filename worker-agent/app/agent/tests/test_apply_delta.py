@@ -17,8 +17,8 @@ def create_item(item_id: str, contains: MockT, deltas: list = None) -> ExtendedA
 def create_state(state_parts: dict) -> ExtendedAgentState:
     return ExtendedAgentState(state_parts=state_parts)
 
-def create_delta(modifies_id: str, latest_id: str, action: DeltaAction, text: str = None) -> ElementDelta:
-    return ElementDelta(modifies_id=modifies_id, latest_id=latest_id, text=text, confidence=0.9, action=action)
+def create_delta(prior_id: str, latest_id: str, action: DeltaAction, text: str = None) -> ElementDelta:
+    return ElementDelta(prior_id=prior_id, latest_id=latest_id, text=text, confidence=0.9, action=action)
 
 @pytest.fixture
 def metrics():
@@ -191,7 +191,7 @@ def test_apply_delta_ignore_unknown_id(metrics):
 def test_apply_delta_both_ids_must_exist(metrics):
     agg = create_state({"observations": [create_item("uuid_obs_1", MockT(value="a"))]})
     latest = create_state({})
-    delta = ElementDelta(modifies_id="obs_not_there", latest_id="uuid_obs_1", text="x", confidence=0.9, action=DeltaAction.REFINE)
+    delta = ElementDelta(prior_id="obs_not_there", latest_id="uuid_obs_1", text="x", confidence=0.9, action=DeltaAction.REFINE)
     new_delta = DistillationDelta(relations=[delta])
     new_agg = apply_delta_to_aggregate(metrics, agg, latest, new_delta)
     assert len(new_agg.state_parts["observations"][0].deltas) == 0

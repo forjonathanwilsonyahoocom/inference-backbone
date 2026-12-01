@@ -31,11 +31,11 @@ def test_full_state_projection():
     mock_delta_no_retire = ElementDelta(action = DeltaAction.REFINE,
                                         confidence = 0.9,
                                         latest_id = "l_1",
-                                        modifies_id = "required",
+                                        prior_id = "required",
                                         text = "refined text snippet",)
     mock_delta_retire = ElementDelta(action = DeltaAction.RETIRE,
                                      confidence = 0.9,
-                                     modifies_id = "required",
+                                     prior_id = "required",
                                      latest_id = "required",
                                      text = "required",)
 

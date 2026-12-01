@@ -24,13 +24,13 @@ def test_artifact_projection():
     # Setup mock deltas
     mock_delta_no_retire = ElementDelta(action = DeltaAction.REFINE,
                                         confidence = 0.9,
-                                        modifies_id = "required",
+                                        prior_id = "required",
                                         latest_id = "required",
                                         text = "required",)
 
     mock_delta_retire = ElementDelta(action = DeltaAction.RETIRE,
                                      confidence = 0.9,
-                                     modifies_id = "required",
+                                     prior_id = "required",
                                      latest_id = "required",
                                      text = "required",)
 
@@ -61,13 +61,13 @@ def test_completed_step_projection():
     # Setup mock deltas
     mock_delta_no_retire =ElementDelta(action = DeltaAction.REFINE,
                                        confidence = 0.9,
-                                       modifies_id = "required",
+                                       prior_id = "required",
                                        latest_id = "required",
                                        text = "required",)
 
     mock_delta_retire =  ElementDelta(action = DeltaAction.RETIRE,
                                       confidence = 0.9,
-                                      modifies_id = "required",
+                                      prior_id = "required",
                                       latest_id = "required",
                                       text = "required",)
 
@@ -98,13 +98,13 @@ def test_understanding_projection():
     # Setup mock deltas
     mock_delta_no_retire = ElementDelta(action = DeltaAction.REFINE,
                                         confidence = 0.9,
-                                        modifies_id = "required",
+                                        prior_id = "required",
                                         latest_id = "required",
                                         text = "required",)
 
     mock_delta_retire = ElementDelta(action = DeltaAction.RETIRE,
                                      confidence = 0.9,
-                                     modifies_id = "required",
+                                     prior_id = "required",
                                      latest_id = "required",
                                      text = "required",)
 
@@ -137,13 +137,13 @@ def test_hypothesis_projection():
     # Setup mock deltas
     mock_delta_no_retire = ElementDelta(action = DeltaAction.REFINE,
                                         confidence = 0.9,
-                                        modifies_id = "required",
+                                        prior_id = "required",
                                         latest_id = "required",
                                         text = "required",)
 
     mock_delta_retire = ElementDelta(action = DeltaAction.RETIRE,
                                      confidence = 0.9,
-                                     modifies_id = "required",
+                                     prior_id = "required",
                                      latest_id = "required",
                                      text = "required",)
 

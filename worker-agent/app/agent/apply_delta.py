@@ -37,10 +37,10 @@ def apply_delta_to_aggregate(metrics: MetricsWrapper,
     #finally lets add the deltas
     for section, deltas in new_delta:
         for delta in deltas:
-            target = _find_extended_item_by_id(aggregate, delta.modifies_id)
+            target = _find_extended_item_by_id(aggregate, delta.prior_id)
             source = _find_extended_item_by_id(aggregate, delta.latest_id)
             
-            target_type = delta.modifies_id.split("_")[1] if target is not None else delta.modifies_id
+            target_type = delta.prior_id.split("_")[1] if target is not None else delta.prior_id
             source_type = delta.latest_id.split("_")[1] if source is not None else delta.latest_id
                 
             if target and source:
