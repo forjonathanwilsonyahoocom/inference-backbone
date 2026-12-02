@@ -187,7 +187,7 @@ def compute_summary(texts: list[dict]) -> tuple[list[dict], str]:
         try:
             json_data = json.loads(row.get("text", "{}"))
             if row.get("file", "").startswith("evidence_claim_edge"):
-                observed_keys, row = evidence_claim_edgee_extractor(observed_keys, row, json_data)
+                observed_keys, row = evidence_claim_edge_extractor(observed_keys, row, json_data)
             elif row.get("file", "").startswith("claim"):
                 observed_keys, row = claim_extractor(observed_keys, row, json_data)
             elif row.get("file", "").startswith("evidence"):
