@@ -105,14 +105,14 @@ async def agent_state_ingest(payload: InfoContainer[Dict]) -> Dict:
                                 properties=typed_chunk.model_dump(), vector=embedding
                             )
                         )
-                        
+                    
                     #we could probably build a subgraph and add the whole thing in one call
                     await write_object_to_graphdb(InfoContainer[get_type_by_name(section)](info=InfoNode(id=section_item_id,
                                                                                               source_id=payload.info.id,
                                                                                               execution_id=payload.info.execution_id,
                                                                                               instance_number_start=payload.info.instance_number_start,
                                                                                               instance_number_end=payload.info.instance_number_end,
-                                                                                              content_hash=context_based_id(section_item.model_dump_json(indent=2))),
+                                                                                              content_hash=context_based_id(json.dumps(section_item, ensure_ascii=False, indent=2))),
                                                                                     contains=section_item), "agent_state",  payload.info.id)
 
         return {
