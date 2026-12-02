@@ -1,12 +1,12 @@
 # inference-backbone/backbone-api/util/file_persistence.py
 
 from pathlib import Path
-
+import os
 from pydantic import BaseModel
 
 
 # Base directory inside the container, mounted from the host
-BASE_DIR = Path("/indexed-artifacts")
+BASE_DIR = Path(os.environ.get("INDEXED_ARTIFACTS_DIR", "/srv/indexed-artifacts"))
 
 
 def _ensure_dir(path: Path) -> None:

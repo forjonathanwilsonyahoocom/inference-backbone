@@ -13,7 +13,7 @@ import os
 import httpx
 
 # e.g. http://graphdb:7200/repositories/inference-backbone
-GRAPHDB_URL = os.environ["GRAPHDB_URL"]
+GRAPHDB_URL = os.getenv("GRAPHDB_URL", "graphdb") 
 
 
 class GraphDBWriteError(RuntimeError):

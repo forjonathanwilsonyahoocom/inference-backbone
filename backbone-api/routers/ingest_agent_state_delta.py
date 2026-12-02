@@ -48,9 +48,8 @@ async def agent_state_delta_ingest(payload: InfoContainer[DistillationDelta]) ->
             total_chunk_count = 0
             chunk_ids = []
             for section in ["relations"]:
-                section_id = str(uuid.uuid4())
                 for i, section_item in enumerate(getattr(payload.contains, section, [])):
-                    section_item_id = f"{section_id}-{i}"
+                    section_item_id = f"{payload.info.id}_delta_{i}"
                     section_item_text = ""
                     for field, field_info in type(section_item).model_fields.items():
                         section_item_text += str(getattr(section_item, field, ""))
