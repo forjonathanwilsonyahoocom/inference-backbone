@@ -23,7 +23,7 @@ from langchain_core.messages import (
 
 
 def _make_info(execution_id, start, end, type_1_label) -> InfoNode:
-    return  InfoNode(id = f"{execution_id}_{type_1_label}_{upto}",
+    return  InfoNode(id = f"{execution_id}_{type_1_label}_{end}",
                     execution_id=execution_id,
                     instance_number_start=start,
                     instance_number_end=end,
