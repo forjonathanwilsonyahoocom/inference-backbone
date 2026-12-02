@@ -77,6 +77,7 @@ async def health():
 @app.post("/extract_claims")
 async def extract_claims(req: ClaimsRequest):
     config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp)
+    config["execution_id"] = req.execution_id
     llm = create_llms(config)
     
     final_answer_events = await fetch_events("final_answer", req.execution_id)
@@ -99,6 +100,7 @@ async def extract_claims(req: ClaimsRequest):
 @app.post("/validate")
 async def validate(req: ValidateRequest):
     config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp)
+    config["execution_id"] = req.execution_id
     llm = create_llms(config)
     
     claim_events = await fetch_events("claim", req.execution_id)
@@ -120,6 +122,7 @@ async def make_episode(req: EpisodeRequest) -> Episode:
     file_names = await get_full_trace_file_names(req.execution_id)
     report = await assemble_report_from_files(file_names)
     config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp)
+    config["execution_id"] = req.execution_id
     llm = create_llms(config)
     episode_llm = llm.with_structured_output(Episode)
     episode = await extract_episode(

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, List, Literal
 from pydantic import BaseModel, field_validator, Field
-from contracts.inference_contracts.validations import ArtifactId
+from contracts.inference_contracts.artifact_identifier import ArtifactId
 
 # --------------------------------------------------------------------------- #
 # 1️⃣  Artifact

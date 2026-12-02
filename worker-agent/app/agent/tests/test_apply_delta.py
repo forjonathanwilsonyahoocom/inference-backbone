@@ -29,10 +29,10 @@ def metrics():
 def test_apply_delta_to_aggregate_success(metrics: MetricsWrapper):
     # 1. Setup initial state (Last Aggregate)
     # Item A (to be modified)
-    item_a_id = "uuid_obs_1_1"
+    item_a_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1"
     item_a = create_item(item_a_id, MockT(value="Initial A"), deltas=[])
     # Item B (unmodified)
-    item_b_id = "uuid_hyp_2_1"
+    item_b_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_2_hypothesis_1"
     item_b = create_item(item_b_id, MockT(value="Initial B"), deltas=[])
     
     last_aggregate = create_state({
@@ -41,10 +41,10 @@ def test_apply_delta_to_aggregate_success(metrics: MetricsWrapper):
 
     # 2. Setup latest state (New incoming data)
     # New Item C (new, no delta)
-    item_c_id = "uuid_obs_3_3"
+    item_c_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_3_observation_3"
     item_c = create_item(item_c_id, MockT(value="New C"))
     # New Item D (new, no delta)
-    item_d_id = "uuid_hyp_4_4"
+    item_d_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_4_hypothesis_3"
     item_d = create_item(item_d_id, MockT(value="New D"))
     
     latest_extended_state = create_state({
@@ -89,11 +89,11 @@ def test_apply_delta_to_aggregate_success(metrics: MetricsWrapper):
 
 def test_apply_delta_resolve_action(metrics):
     # Setup aggregate with one item
-    item_id = "uuid_obs_1_1"
+    item_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1"
     item = create_item(item_id, MockT(value="old"))
     agg = create_state({"observations": [item]})
 
-    item_id2 = "uuid_art_2_1"
+    item_id2 = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_2_artifact_3"
     item2 = create_item(item_id2, MockT(value="new"))
     # No new items in latest state
     latest = create_state({"artifacts": [item2]})
@@ -109,11 +109,11 @@ def test_apply_delta_resolve_action(metrics):
 
 
 def test_apply_delta_flag_conflict_action(metrics):
-    item_id = "uuid_hyp_2_1"
+    item_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_2_hypothesis_1"
     item = create_item(item_id, MockT(value="hyp"))
     agg = create_state({"hypotheses": [item]})
     
-    item_id2 = "uuid_art_2_1"
+    item_id2 = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_2_artifact_3"
     item2 = create_item(item_id2, MockT(value="new"))
     # No new items in latest state
     latest = create_state({"artifacts": [item2]})
@@ -128,11 +128,11 @@ def test_apply_delta_flag_conflict_action(metrics):
 # ---------- Tests for RETIRE action ----------
 
 def test_apply_delta_retire_action(metrics):
-    item_id = "uuid_art_1_1"
+    item_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_artifact_1"
     item = create_item(item_id, MockT(value="artifact"))
     agg = create_state({"artifacts": [item]})
 
-    item_id2 = "uuid_art_2_1"
+    item_id2 = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_2_artifact_3"
     item2 = create_item(item_id2, MockT(value="new"))
     # No new items in latest state
     latest = create_state({"artifacts": [item2]})
@@ -148,23 +148,23 @@ def test_apply_delta_retire_action(metrics):
 
 def test_apply_delta_adds_new_items(metrics):
     agg = create_state({"observations": []})
-    new_item = create_item("uuid_obs_3_1", MockT(value="new"))
+    new_item = create_item("0f2daae0-d8a7-4734-8766-d086baaaef18_state_3_observation_1", MockT(value="new"))
     latest = create_state({"observations": [new_item]})
     new_delta = DistillationDelta(relations=[])
     new_agg = apply_delta_to_aggregate(metrics, agg, latest, new_delta)
     assert len(new_agg.state_parts["observations"]) == 1
-    assert new_agg.state_parts["observations"][0].id == "uuid_obs_3_1"
+    assert new_agg.state_parts["observations"][0].id == "0f2daae0-d8a7-4734-8766-d086baaaef18_state_3_observation_1"
 
 
 def test_apply_delta_immutability(metrics):
-    agg = create_state({"observations": [create_item("uuid_obs_1", MockT(value="a"))]})
+    agg = create_state({"observations": [create_item("0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1", MockT(value="a"))]})
    
-    item_id2 = "uuid_art_2_1"
+    item_id2 = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_2_artifact_3"
     item2 = create_item(item_id2, MockT(value="new"))
     # No new items in latest state
     latest = create_state({"artifacts": [item2]})
     
-    delta = create_delta("uuid_obs_1", item_id2, DeltaAction.REFINE, text="refine")
+    delta = create_delta("0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1", item_id2, DeltaAction.REFINE, text="refine")
     new_delta = DistillationDelta(relations=[delta])
     new_agg = apply_delta_to_aggregate(metrics, agg, latest, new_delta)
     # Original aggregate unchanged
@@ -174,14 +174,14 @@ def test_apply_delta_immutability(metrics):
 
 
 def test_apply_delta_ignore_unknown_id(metrics):
-    agg = create_state({"observations": [create_item("uuid_obs_1", MockT(value="a"))]})
+    agg = create_state({"observations": [create_item("0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1", MockT(value="a"))]})
     
-    item_id2 = "uuid_art_2_1"
+    item_id2 = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_2_artifact_3"
     item2 = create_item(item_id2, MockT(value="new"))
     # No new items in latest state
     latest = create_state({"artifacts": [item2]})
     
-    delta = create_delta("nonexistent", item_id2, DeltaAction.REFINE, text="x")
+    delta = create_delta("0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_donesnotexist_1", item_id2, DeltaAction.REFINE, text="x")
     new_delta = DistillationDelta(relations=[delta])
     new_agg = apply_delta_to_aggregate(metrics, agg, latest, new_delta)
     # No delta should be added
@@ -189,22 +189,22 @@ def test_apply_delta_ignore_unknown_id(metrics):
 
 
 def test_apply_delta_both_ids_must_exist(metrics):
-    agg = create_state({"observations": [create_item("uuid_obs_1", MockT(value="a"))]})
+    agg = create_state({"observations": [create_item("0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1", MockT(value="a"))]})
     latest = create_state({})
-    delta = ElementDelta(prior_id="obs_not_there", latest_id="uuid_obs_1", text="x", confidence=0.9, action=DeltaAction.REFINE)
+    delta = ElementDelta(prior_id="0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_missingthing_1", latest_id="0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1", text="x", confidence=0.9, action=DeltaAction.REFINE)
     new_delta = DistillationDelta(relations=[delta])
     new_agg = apply_delta_to_aggregate(metrics, agg, latest, new_delta)
     assert len(new_agg.state_parts["observations"][0].deltas) == 0
 
 
 def test_apply_delta_multiple_deltas_same_item(metrics):
-    agg = create_state({"observations": [create_item("uuid_obs_1", MockT(value="a"))]})
-    item_id2 = "uuid_art_2_1"
+    agg = create_state({"observations": [create_item("0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1", MockT(value="a"))]})
+    item_id2 = "0f2daae0-d8a7-4734-8766-d086baaaef18_state_2_artifact_3"
     item2 = create_item(item_id2, MockT(value="new"))
     # No new items in latest state
     latest = create_state({"artifacts": [item2]})
-    delta1 = create_delta("uuid_obs_1", item_id2, DeltaAction.REFINE, text="t1")
-    delta2 = create_delta("uuid_obs_1", item_id2, DeltaAction.FLAG_CONFLICT, text="t2")
+    delta1 = create_delta("0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1", item_id2, DeltaAction.REFINE, text="t1")
+    delta2 = create_delta("0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1", item_id2, DeltaAction.FLAG_CONFLICT, text="t2")
     new_delta = DistillationDelta(relations=[delta1, delta2])
     new_agg = apply_delta_to_aggregate(metrics, agg, latest, new_delta)
     target = new_agg.state_parts["observations"][0]
@@ -215,15 +215,15 @@ def test_apply_delta_multiple_deltas_same_item(metrics):
 # ---------- Tests for _find_extended_item_by_id ----------
 
 def test_find_item_by_id_success(metrics):
-    item = create_item("uuid_obs_1_1", MockT(value="x"))
+    item = create_item("0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1", MockT(value="x"))
     agg = create_state({"observations": [item]})
-    found = _find_extended_item_by_id(agg, "uuid_obs_1_1")
+    found = _find_extended_item_by_id(agg, "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1")
     assert found is not None
-    assert found.id == "uuid_obs_1_1"
+    assert found.id == "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1"
 
 
 def test_find_item_by_id_not_found(metrics):
     agg = create_state({"observations": []})
-    found = _find_extended_item_by_id(agg, "uuid_obs_1_1")
+    found = _find_extended_item_by_id(agg, "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1")
     assert found is None
 

@@ -34,6 +34,6 @@ def get_state_1():
 def test_extend_state(metrics, config):
     extended = extend_state(config, metrics, 1, get_state_1())
 
-    assert "art_1_0" in extended.state_parts["artifacts"][0].id
+    assert "state_1_artifact_0" in extended.state_parts["artifacts"][0].id
     assert 0 == len(extended.state_parts["understandings"])
 

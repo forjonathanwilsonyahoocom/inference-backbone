@@ -1,6 +1,7 @@
 from typing import Dict, List, TypeVar, Generic
 from pydantic import BaseModel, Field
 from contracts.inference_contracts.agent_state_delta import ElementDelta
+from contracts.inference_contracts.artifact_identifier import ArtifactId
 
 T = TypeVar('T', bound=BaseModel)
 
@@ -18,7 +19,7 @@ class ExtendedAgentStateItem(BaseModel, Generic[T]):
     """
 
     deltas: List[ElementDelta] = Field(default_factory=list)
-    id: str = None #holds the generated id of the T
+    id: ArtifactId = None #holds the generated id of the T
     contains: T
 
 class ExtendedAgentState(BaseModel):
