@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 from typing import Generic, TypeVar, Literal
 from contracts.inference_contracts.artifact_identifier import ArtifactId
+from datetime import datetime
 
 class InfoNode(BaseModel):
     """For objects that are created by llm.with_structured_output
