@@ -86,5 +86,6 @@ class Compaction(BaseModel):
     summary_deltas: List[DistillationDelta] = [] #holds the list of delta update from the summary_aggregate to the latest summary
     fallback: str = ""  # only holds a mechanically extracted string when llm call fails multiple times TODO: Clean this out
     upto: int = 0       # history[:upto] is in the compaction
+    truncated_at: int = -1 #signal for compressor to stop handling
 
 

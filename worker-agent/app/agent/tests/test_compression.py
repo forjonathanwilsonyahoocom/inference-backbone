@@ -1,5 +1,5 @@
 from agent.compression import clip_mid, compress_args, compress_response, compress_history
-from agent.models import Iteration, ToolCallResultWrapper, materialize_agent_request
+from agent.models import Iteration, Compaction,  ToolCallResultWrapper, materialize_agent_request
 from contracts.inference_contracts.worker_agent_request import AgentRequest
 from observability.metrics import MetricsWrapper
 from langchain_core.messages import AIMessage
@@ -18,7 +18,7 @@ def mock_config():
                          mode="worker_tools",
                          distill_at=10000,
                          compression_tiers=[(0, 1000), (10, 500)]))
-    
+         
 def test_clip_mid_basic(mock_metrics: MetricsWrapper):
     # Test simple clipping
     long_string = "A" * 200
@@ -83,7 +83,7 @@ def test_compress_history_basic(mock_metrics: MetricsWrapper, mock_config: Agent
     # Mock compression logic to ensure it runs and returns modified history
     # Note: Since we cannot mock internal functions like semantic_compressor easily here, 
     # we test the structural integrity and flow.
-    compressed_history = compress_history(mock_config, mock_metrics, history, upto=0)
+    compressed_history = compress_history(mock_config, mock_metrics, history, Compaction())
     
     # Check if compression flags were set (e.g., model_response_compressed)
     assert hasattr(compressed_history[0], 'model_response_compressed')
@@ -106,7 +106,7 @@ def test_compress_history_no_compression_due_to_limit(mock_metrics: MetricsWrapp
     # Set a high compression limit that won't trigger clipping
     mock_config.compression_tiers = [(0, 10000)]
     
-    compressed_history = compress_history(mock_config, mock_metrics, history, upto=0)
+    compressed_history = compress_history(mock_config, mock_metrics, history, Compaction())
     
     # Ensure compression flags are still set but don't indicate clipping occurred
     assert hasattr(compressed_history[0], 'model_response_compressed')
