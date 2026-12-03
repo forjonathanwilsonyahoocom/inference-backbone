@@ -26,8 +26,8 @@ def sort_by_type_1(s: str) -> Tuple[int, ...]:
     tuple[int, ...]
         The sort key.
     """
-    if '#' in s:
-        first, second = s.split('#', 1)
+    if '~' in s:
+        first, second = s.split('~', 1)
         n1 = (int(get_artifact_id_number(first, ArtifactIdPart.TYPE_1)),)
         n2 = (int(get_artifact_id_number(second, ArtifactIdPart.TYPE_1)),)
         # Combine into a tuple that sorts by first then second
