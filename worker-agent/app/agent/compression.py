@@ -107,7 +107,8 @@ def compress_history(config: AgentRequest, metrics: MetricsWrapper, history: Lis
 
     age = 0
     for it in reversed(history):
-        if it.iteration <= compact.truncated_at:
+        # TODO: probably just remove this truncated_at limit, or move the counting of quota and set truncated_at here
+        if it.iteration < (compact.truncated_at - 10):
             break
 
         for wrapper in it.tool_call_results:

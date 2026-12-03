@@ -97,7 +97,7 @@ def compress_analyze_workspace(result: Any, limit: int) -> str:
     try:
         parsed = RunResponse.model_validate(json.loads(result))
     except Exception as e:
-        print(f"failed to compress_run_in_workspace with {e} while parsing json {result} ")
+        print(f"failed to compress_analyze_workspace with {e} while parsing json {result} ")
         return result
                 
     parsed.logs=clip_mid(parsed.logs, limit)
