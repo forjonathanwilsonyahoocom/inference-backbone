@@ -278,8 +278,8 @@ def hacky_make_input_for_episode_extractor(result: TextAnalysis):
     for evidence in ref_map.get("evidence",{}).get("list", []):
     
         if last_iteration != evidence["iteration"]:
-            caused_state_record = ref_map.get("agent_state",{}).get(last_iteration, False)
-            if caused_state_record["summary"]:
+            caused_state_record = ref_map.get("agent_state",{}).get(last_iteration, {})
+            if caused_state_record.get("summary", False):
                report.append(f"## evidence up to iteration {last_iteration} summarized as")
                report.append(caused_state_record["summary"])
 
@@ -299,8 +299,8 @@ def hacky_make_input_for_episode_extractor(result: TextAnalysis):
         
         last_iteration = evidence["iteration"]
 
-    caused_state_record = ref_map.get("agent_state",{}).get(last_iteration, False)
-    if caused_state_record["summary"]:
+    caused_state_record = ref_map.get("agent_state",{}).get(last_iteration, {})
+    if caused_state_record.get("summary", False):
        report.append(f"## evidence up to iteration {last_iteration} summarized as")
        report.append(caused_state_record["summary"])
 
