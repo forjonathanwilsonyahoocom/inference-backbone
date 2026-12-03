@@ -17,7 +17,7 @@ def get_base_dir():
 # Allowed document types based on contracts
 ALLOWED_DOC_TYPES = {"claim", 
                      "evidence", 
-                     "claim_evidence_edge", 
+                     "evidence_claim_edge", 
                      "agent_state", 
                      "final_answer", 
                      "task", 
