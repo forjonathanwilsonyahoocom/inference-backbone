@@ -94,7 +94,6 @@ def get_distillation(config: AgentRequest,
     
     agent_state_facts = None
     for _ in range(3):
-        agent_state_facts = None
         try:
             agent_state_facts = distillation_llm.invoke(distillation_messages + retry_notes)
             if not isinstance(agent_state_facts, AgentState):
@@ -112,6 +111,7 @@ def get_distillation(config: AgentRequest,
             raw_content = str(agent_state_facts) if agent_state_facts else "(no response)"
             print(f"Raw model output (truncated): {raw_content[:300]}")
             retry_notes.append(HumanMessage(f"Last response failed validation: {exc}. Please try again."))
+            agent_state_facts = None
 
 
     if agent_state_facts is not None:
@@ -131,7 +131,8 @@ def get_distillation(config: AgentRequest,
             compact.aggregation = extended
         else:
             new_delta = get_delta(config, metrics, agent_state_delta_info, compact)
-            compact.summary_deltas.append(new_delta)
+            if new_delta is not None:
+                compact.summary_deltas.append(new_delta)
             compact.aggregation = apply_delta_to_aggregate(metrics, compact.aggregation, extended, new_delta)
             ingest_agent_state_aggregate(compact.aggregation, agent_state_aggregate_info)
 

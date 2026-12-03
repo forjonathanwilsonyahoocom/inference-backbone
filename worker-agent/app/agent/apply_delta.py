@@ -35,23 +35,24 @@ def apply_delta_to_aggregate(metrics: MetricsWrapper,
         aggregate.state_parts[name] = aggregated_parts
         
     #finally lets add the deltas
-    for section, deltas in new_delta:
-        for delta in deltas:
-            target = _find_extended_item_by_id(aggregate, delta.prior_id)
-            source = _find_extended_item_by_id(aggregate, delta.latest_id)
-            
-            target_type = get_artifact_id_part(delta.prior_id, ArtifactIdPart.TYPE_2) if target is not None else delta.prior_id
-            source_type = get_artifact_id_part(delta.latest_id, ArtifactIdPart.TYPE_2) if source is not None else delta.latest_id
+    if new_delta is not None:
+        for section, deltas in new_delta:
+            for delta in deltas:
+                target = _find_extended_item_by_id(aggregate, delta.prior_id)
+                source = _find_extended_item_by_id(aggregate, delta.latest_id)
                 
-            if target and source:
-                metrics.emit(metrics.get_counter_message(f"distillation_{source_type}_{delta.action.value}_{target_type}", f"{section} state observed"))
-                target.deltas.append(delta)
-            else:
-                if target is None:
-                    metrics.emit(metrics.get_counter_message(f"distillation_{target_type}_hallucination", f"{target_type} hallucination observed"))
-                if source is None:
-                    metrics.emit(metrics.get_counter_message(f"distillation_{source_type}_hallucination", f"{source_type} hallucination observed"))
-                print("delta contains hallucination", delta)
+                target_type = get_artifact_id_part(delta.prior_id, ArtifactIdPart.TYPE_2) if target is not None else delta.prior_id
+                source_type = get_artifact_id_part(delta.latest_id, ArtifactIdPart.TYPE_2) if source is not None else delta.latest_id
+                    
+                if target and source:
+                    metrics.emit(metrics.get_counter_message(f"distillation_{source_type}_{delta.action.value}_{target_type}", f"{section} state observed"))
+                    target.deltas.append(delta)
+                else:
+                    if target is None:
+                        metrics.emit(metrics.get_counter_message(f"distillation_{target_type}_hallucination", f"{target_type} hallucination observed"))
+                    if source is None:
+                        metrics.emit(metrics.get_counter_message(f"distillation_{source_type}_hallucination", f"{source_type} hallucination observed"))
+                    print("delta contains hallucination", delta)
     
     return aggregate
         
