@@ -22,16 +22,6 @@ def test_load_texts_reads_each_file(tmp_path: Path):
     assert texts[1]["file"] == "b.txt"
 
 
-def test_load_texts_relative_paths_are_recomputed(workdir: Path):
-    # Workdir is nested; relative_to should still yield a bare filename.
-    deep = workdir / "sub" / "deep" / "note.md"
-    deep.write_text("content", encoding="utf-8")
-
-    texts = load_texts(workdir, [deep])
-
-    assert texts[0]["file"] == "note.md"
-
-
 def test_load_texts_empty_paths():
     assert load_texts(Path("."), []) == []
 

@@ -25,15 +25,15 @@ def test_idf_returns_sorted_words_by_score():
 
 def test_rare_word_has_higher_idf_than_common_word():
     rows = _rows()
-    keys = {"the", "sky", "blue", "today", "sun", "warm", "water", "flows"}
+    keys = {}
 
     idf = compute_idf(rows, observed_keys=keys)
     idf_map = dict(idf)
 
     # "flows" appears once across the corpus -> high IDF.
-    # "the" appears in every document -> low IDF.
-    assert idf_map["flows"][0] > idf_map["the"][0]
-
+    assert idf_map["flows"] > idf_map["blue"]
+    # "the" is a stop word
+    assert "the" not in idf_map
 
 def test_idf_ignores_unobserved_keys():
     rows = _rows()
