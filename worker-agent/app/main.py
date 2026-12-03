@@ -41,12 +41,14 @@ def create_llms(config: AgentRequest) -> Tuple[ChatOllama, ChatOllama]:
         base_url=config.base_url,
         temperature=config.worker_temp,
         num_ctx=config.worker_num_ctx,
+        num_predict=config.worker_num_predict,
     )
     distill_llm = ChatOllama(
         model=config.distillation_model,
         base_url=config.base_url,
         temperature=config.distillation_temp,
         num_ctx=config.distillation_num_ctx,
+        num_predict=config.distillation_num_predict,
     )
     return llm, distill_llm
 

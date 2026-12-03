@@ -28,6 +28,7 @@ def create_delta_llm(config: AgentRequest) -> ChatOllama:
         base_url=config.base_url,
         temperature=config.distillation_temp,
         num_ctx=config.distillation_num_ctx,
+        num_predict=config.distillation_num_predict,
     ).with_structured_output(DistillationDelta)
     
     return delta_llm

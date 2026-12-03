@@ -19,9 +19,11 @@ class AgentRequest(BaseModel):
     worker_model: Optional[str] = None
     worker_temp: Optional[float] = None
     worker_num_ctx: Optional[int] = None
+    worker_num_predict:  Optional[int] = None
     distillation_model: Optional[str] = None
     distillation_temp: Optional[float] = None
     distillation_num_ctx: Optional[int] = None
+    distillation_num_predict:  Optional[int] = None
     distillation_delta_model: Optional[str] = None
     verbose: Optional[bool] = None
 
