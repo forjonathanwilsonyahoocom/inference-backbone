@@ -39,8 +39,10 @@ services:
     environment:
       OLLAMA_URL: http://10.42.0.192:11434
       WORKSPACE: /srv/agent-workspaces
+      HOME: /home/worker
     volumes:
       - ./worker-agent-workspace:/srv/agent-workspaces
+      - ./worker-home:/home/worker
     restart: unless-stopped
     networks:
       worker-api:
