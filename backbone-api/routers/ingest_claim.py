@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from contracts.inference_contracts.claim import Claim
 from contracts.inference_contracts.info_chunk import InfoChunk
 from util.file_persistence import write_to_file
+from util.chunker import chunk_text
 from util.identity import context_based_id
 from util.embedding_provider import OllamaEmbeddingProvider
 from clients.weaviate import get_weaviate_client, ensure_weaviate_collection
