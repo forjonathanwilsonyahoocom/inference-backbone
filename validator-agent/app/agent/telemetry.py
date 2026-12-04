@@ -175,7 +175,6 @@ async def fetch_closest_evidence(to_claims: list[Claim], execution_id: str) -> L
               "info_type" : "Evidence",
               "execution_id" : execution_id,
             }
-            #print(payload)
             file_resp = await client.post(f"{base_url}/search/info",
                                           data=json.dumps(payload).encode("utf8"),
                                           headers={"Content-Type": "application/json"})
@@ -185,8 +184,9 @@ async def fetch_closest_evidence(to_claims: list[Claim], execution_id: str) -> L
                 search_results = file_resp.json()
                 for y in search_results:
                     #build up distinct list of evidence with content close to claim content
-                    nearby.add(y["properties"]["evidence_id"])
-            except Exception:
+                    nearby.add(y["properties"]["source_id"])
+            except Exception as e:
+                print("failed to parse result",e)
                 continue
         print(nearby)
         # 2. Fetch file content for each ID in set
