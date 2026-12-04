@@ -68,14 +68,26 @@ def search_history_function(about: str, query: str, limit: int, execution_id: st
     payload = {
         "query": query,
         "limit": limit,
+        "info_type" : "Evidence",
     }
     if instance_number is not None:
         payload["instance_number"] = instance_number
     if execution_id:
         payload["execution_id"] = execution_id
     try:
-        resp = requests.post("http://backbone-api:8000/search/evidence", json=payload, timeout=10)
+        resp = requests.post("http://backbone-api:8000/search/info", json=payload, timeout=10)
         resp.raise_for_status()
+        
+        filtered = []
+        
+        for hit in resp.json():
+            compressed_hit = {"instance_number": hit["properties"]["instance_number"],
+                              "content": hit["properties"]["content"],
+                              "distance": hit["distance"],
+                             }
+                              
+            filtered.append(compressed_hit)
+        
         return json.dumps(resp.json(), ensure_ascii=False, indent=2)
     except Exception as e:
         return json.dumps([{"error": str(e)}], ensure_ascii=False, indent=2)
@@ -97,11 +109,11 @@ def compress_search_history(result: Any, limit: int) -> str:
     return_list = []
     for hit in parsed:
         try:
-            compressed_hit = {"properties": {"instance_number": hit["properties"]["instance_number"]}, "distance": hit["distance"]}
-            compressed_line = hit["properties"]["content"]
+            compressed_hit = hit
+            compressed_line = hit["content"]
             if len(compressed_line) > allowed_per:
                 compressed_line = compressed_line[:allowed_per] + f"...[truncated {len(compressed_line) - allowed_per} chars]"
-            compressed_hit["properties"]["content"] = compressed_line
+            compressed_hit["content"] = compressed_line
             return_list.append(compressed_hit)
         except Exception as e:
             print(e)

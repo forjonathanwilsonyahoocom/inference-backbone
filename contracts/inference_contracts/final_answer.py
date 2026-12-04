@@ -1,5 +1,5 @@
 from datetime import datetime
-from contracts.inference_contracts.validations import ArtifactId
+from contracts.inference_contracts.artifact_identifier import ArtifactId
 from pydantic import BaseModel
 
 class FinalAnswer(BaseModel):

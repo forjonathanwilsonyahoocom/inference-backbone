@@ -38,7 +38,7 @@ from extractors.task import task_extractor
 from extractors.evidence import evidence_extractor
 from extractors.final_answer import final_answer_extractor
 from extractors.claim import claim_extractor
-from extractors.edge import claim_evidence_edge_extractor
+from extractors.edge import evidence_claim_edge_extractor
 from extractors.agent_state import agent_state_extractor
 from extractors.agent_state_delta import agent_state_delta_extractor
 from contracts.general_contracts.text_analysis import TextAnalysis, ReportForEpisodeExtraction
@@ -186,8 +186,8 @@ def compute_summary(texts: list[dict]) -> tuple[list[dict], str]:
         minimized = ""
         try:
             json_data = json.loads(row.get("text", "{}"))
-            if row.get("file", "").startswith("claim_evidence_edge"):
-                observed_keys, row = claim_evidence_edge_extractor(observed_keys, row, json_data)
+            if row.get("file", "").startswith("evidence_claim_edge"):
+                observed_keys, row = evidence_claim_edge_extractor(observed_keys, row, json_data)
             elif row.get("file", "").startswith("claim"):
                 observed_keys, row = claim_extractor(observed_keys, row, json_data)
             elif row.get("file", "").startswith("evidence"):
@@ -249,7 +249,7 @@ def hacky_make_input_for_episode_extractor(result: TextAnalysis):
             existing_map[item["to"]] = item
         elif item_type == "agent_state_delta":
             existing_map[item["to"]] = item
-        elif item_type == "claim_evidence_edge":
+        elif item_type == "evidence_claim_edge":
             existing_map_list = existing_map.get(item["evidence_id"], [])
             existing_map_list.append(item)
             existing_map[item["evidence_id"]] = existing_map_list
@@ -278,8 +278,8 @@ def hacky_make_input_for_episode_extractor(result: TextAnalysis):
     for evidence in ref_map.get("evidence",{}).get("list", []):
     
         if last_iteration != evidence["iteration"]:
-            caused_state_record = ref_map.get("agent_state",{}).get(last_iteration, False)
-            if caused_state_record:
+            caused_state_record = ref_map.get("agent_state",{}).get(last_iteration, {})
+            if caused_state_record.get("summary", False):
                report.append(f"## evidence up to iteration {last_iteration} summarized as")
                report.append(caused_state_record["summary"])
 
@@ -288,19 +288,19 @@ def hacky_make_input_for_episode_extractor(result: TextAnalysis):
                report.append("### this summary analyzed as delta against prior summary info")
                report.append(caused_state_delta_record["summary"])
                
-        support_edges = ref_map.get("claim_evidence_edge",{}).get(evidence["evidence_id"], [])
+        support_edges = ref_map.get("evidence_claim_edge",{}).get(evidence["evidence_id"], [])
         if support_edges:
-            report.append(f"""## supporting evidence from {evidence["evidence_type"]}, {evidence["summary"]}""")
+            report.append(f"""## supporting id `{evidence["evidence_id"]}` from {evidence["evidence_type"]}, {evidence["summary"]}""")
             report.append("### possible support for claims:")
             for edge in support_edges:
-                report.append(f""" * {ref_map.get("claim", {}).get(edge["claim_id"], {}).get("summary", "")}""")
+                report.append(f""" * claim id `{edge["claim_id"]}` {ref_map.get("claim", {}).get(edge["claim_id"], {}).get("summary", "")}""")
         else:
-            report.append(f"""{evidence['iteration']}) additional event {evidence["evidence_type"]}, {evidence["summary"]}""")
+            report.append(f"""{evidence['iteration']}) additional id `{evidence["evidence_id"]}`  {evidence["evidence_type"]}, {evidence["summary"]}""")
         
         last_iteration = evidence["iteration"]
 
-    caused_state_record = ref_map.get("agent_state",{}).get(last_iteration, False)
-    if caused_state_record:
+    caused_state_record = ref_map.get("agent_state",{}).get(last_iteration, {})
+    if caused_state_record.get("summary", False):
        report.append(f"## evidence up to iteration {last_iteration} summarized as")
        report.append(caused_state_record["summary"])
 

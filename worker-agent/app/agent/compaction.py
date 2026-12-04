@@ -21,6 +21,14 @@ from langchain_core.messages import (
     BaseMessage
 )
 
+
+def _make_info(execution_id, start, end, type_1_label) -> InfoNode:
+    return  InfoNode(id = f"{execution_id}_{type_1_label}_{end}",
+                    execution_id=execution_id,
+                    instance_number_start=start,
+                    instance_number_end=end,
+                    )
+    
 #clean this up after we switch to ExtendedAgentState projections
 def make_summary_message(compact: Compaction, is_going_back_to_llm: bool = False) -> str:
     if not compact.aggregation_worker_projection and not compact.fallback:
@@ -86,7 +94,6 @@ def get_distillation(config: AgentRequest,
     
     agent_state_facts = None
     for _ in range(3):
-        agent_state_facts = None
         try:
             agent_state_facts = distillation_llm.invoke(distillation_messages + retry_notes)
             if not isinstance(agent_state_facts, AgentState):
@@ -104,17 +111,18 @@ def get_distillation(config: AgentRequest,
             raw_content = str(agent_state_facts) if agent_state_facts else "(no response)"
             print(f"Raw model output (truncated): {raw_content[:300]}")
             retry_notes.append(HumanMessage(f"Last response failed validation: {exc}. Please try again."))
+            agent_state_facts = None
 
 
     if agent_state_facts is not None:
-        info = InfoNode(id = f"{config.execution_id}-{upto}",
-                    execution_id=config.execution_id,
-                    instance_number_start=compact.upto,
-                    instance_number_end=upto,
-                    )
-        ingest_agent_state(agent_state_facts, info)
-            
+
+        agent_state_info =  _make_info(config.execution_id, compact.upto, upto, "agentstate")
+        agent_state_delta_info =  _make_info(config.execution_id, compact.upto, upto, "agentstatedelta")
+        agent_state_aggregate_info =  _make_info(config.execution_id, compact.upto, upto, "agentstateaggregate")
+        
         extended = extend_state(config, metrics, upto, agent_state_facts)
+               
+        ingest_agent_state(extended, agent_state_info)
         
         compact.upto = upto
         compact.fallback = ""
@@ -122,10 +130,11 @@ def get_distillation(config: AgentRequest,
         if compact.aggregation is None:
             compact.aggregation = extended
         else:
-            new_delta = get_delta(config, metrics, info, compact)
-            compact.summary_deltas.append(new_delta)
+            new_delta = get_delta(config, metrics, agent_state_delta_info, compact)
+            if new_delta is not None:
+                compact.summary_deltas.append(new_delta)
             compact.aggregation = apply_delta_to_aggregate(metrics, compact.aggregation, extended, new_delta)
-            ingest_agent_state_aggregate(compact.aggregation, info)
+            ingest_agent_state_aggregate(compact.aggregation, agent_state_aggregate_info)
 
         compact.aggregation_worker_projection = project_for_worker(compact.aggregation)
         

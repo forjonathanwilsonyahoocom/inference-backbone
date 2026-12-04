@@ -5,7 +5,7 @@ provides an implementation that talks to an external Ollama instance.
 
 The design follows the constraints:
 
-* No Docker or Nomic SDK usage.
+* No Docker or embedding model SDK usage.
 * Configuration via environment variables.
 * All HTTP errors propagate as ``httpx.HTTPError``.
 * The provider is fully testable by mocking :class:`httpx.AsyncClient`.
@@ -39,7 +39,7 @@ class OllamaEmbeddingProvider(EmbeddingProvider):
     * ``OLLAMA_BASE_URL`` – Base URL of the Ollama server (e.g.
       ``http://ollama.example.com:11434``).  This variable is required.
     * ``OLLAMA_EMBED_MODEL`` – Name of the model to use for embeddings.
-      Defaults to ``nomic-embed-text:latest``.
+      Defaults to ``embeddinggemma-2:740m``.
     """
 
     def __init__(self) -> None:
@@ -47,7 +47,7 @@ class OllamaEmbeddingProvider(EmbeddingProvider):
         if not base:
             raise ValueError("Environment variable OLLAMA_BASE_URL must be set")
         self.base_url = base.rstrip("/")
-        self.model = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text")
+        self.model = os.getenv("OLLAMA_EMBED_MODEL", "embeddinggemma-2:740m")
         self.client = httpx.AsyncClient(base_url=self.base_url)
 
     async def _post(self, payload: Any) -> Any:

@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from contracts.inference_contracts.agent_state_delta import DistillationDelta
 from contracts.inference_contracts.info import InfoContainer, InfoNode
 from contracts.inference_contracts.info_chunk import InfoChunk
-from contracts.inference_contracts.validations import validate_artifact_id
+from contracts.inference_contracts.artifact_identifier import validate_artifact_id
 from util.chunker import chunk_text
 from typing import List, Dict
 from util.embedding_provider import OllamaEmbeddingProvider
@@ -48,9 +48,8 @@ async def agent_state_delta_ingest(payload: InfoContainer[DistillationDelta]) ->
             total_chunk_count = 0
             chunk_ids = []
             for section in ["relations"]:
-                section_id = str(uuid.uuid4())
                 for i, section_item in enumerate(getattr(payload.contains, section, [])):
-                    section_item_id = f"{section_id}-{i}"
+                    section_item_id = f"{payload.info.id}_delta_{i}"
                     section_item_text = ""
                     for field, field_info in type(section_item).model_fields.items():
                         section_item_text += str(getattr(section_item, field, ""))
@@ -63,7 +62,8 @@ async def agent_state_delta_ingest(payload: InfoContainer[DistillationDelta]) ->
                             execution_id=payload.info.execution_id,
                             source_id=payload.info.id,
                             item_id=section_item_id,
-                            info_type=F"AgentStateDelta.{section}",
+                            source_type = section,
+                            info_type="AgentStateDelta",
                             instance_number=payload.info.instance_number_start,
                             content=raw_chunk,
                             chunk_index=idx,

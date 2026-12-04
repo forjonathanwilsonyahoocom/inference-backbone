@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 from typing import Generic, TypeVar, Literal
-from contracts.inference_contracts.validations import ArtifactId
+from contracts.inference_contracts.artifact_identifier import ArtifactId
+from datetime import datetime
 
 class InfoNode(BaseModel):
     """For objects that are created by llm.with_structured_output
@@ -42,6 +43,12 @@ class InfoEdge(BaseModel):
     target_type: str #because ids may over lap on diff types 
     type: EdgeType
     context: str | None = None
-    assessment_confidence: float | None = Field(default=None, ge=0, le=1)
+    weight: float | None = Field(default=None, ge=0, le=1)
     execution_id: str | None = None
+
+    model_name: str
+      
+    observed_at: datetime
+    retrieved_at: datetime
+
     

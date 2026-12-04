@@ -3,7 +3,7 @@ routers/ingest_evidence.py
 """
 from fastapi import APIRouter
 from contracts.inference_contracts.evidence import Evidence
-from contracts.inference_contracts.evidence_chunk import EvidenceChunk
+from contracts.inference_contracts.info_chunk import InfoChunk
 from projections.graphdb.turtle import write_object_to_graphdb
 from util.chunker import chunk_text
 from typing import List, Dict
@@ -39,9 +39,9 @@ async def evidence_preliminary_ingest(payload: Evidence) -> Dict:
                     
         print(f"[ingest] Persisted evidence to {file_path}")
 
-        ensure_weaviate_collection("EvidenceChunk")
+        ensure_weaviate_collection("InfoChunk")
         
-        evidence_chunk_collection = weaviate_client.collections.use("EvidenceChunk")
+        evidence_chunk_collection = weaviate_client.collections.use("InfoChunk")
 
         # ---- 1️⃣  Embed with a context‑manager ----
         async with OllamaEmbeddingProvider() as embedding_provider:
@@ -50,16 +50,18 @@ async def evidence_preliminary_ingest(payload: Evidence) -> Dict:
             chunk_ids = []
 
             for idx, raw_chunk in enumerate(raw_chunks):
-                typed_chunk = EvidenceChunk(
+                typed_chunk = InfoChunk(
                     chunk_id=context_based_id(raw_chunk),
                     execution_id=payload.execution_id,
-                    evidence_id=payload.evidence_id,
+                    source_id=payload.evidence_id,
                     source_type=payload.source_type,
+                    info_type="Evidence",
                     instance_number=payload.instance_number,
                     content=raw_chunk,
                     chunk_index=idx,
                     chunk_count=len(raw_chunks),
                 )
+                
                 # Embed only the center part of the chunk to avoid overlapping context
                 # If the chunk is shorter than twice the overlap, embed the whole chunk
                 overlap = 200  # same as chunker default

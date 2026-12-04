@@ -4,7 +4,7 @@ routers/ingest_agent_state.py
 from fastapi import APIRouter
 from contracts.inference_contracts.info import InfoContainer, InfoNode
 from contracts.inference_contracts.info_chunk import InfoChunk
-from contracts.inference_contracts.validations import validate_artifact_id
+from contracts.inference_contracts.artifact_identifier import validate_artifact_id
 from util.chunker import chunk_text
 from typing import List, Dict
 from util.embedding_provider import OllamaEmbeddingProvider

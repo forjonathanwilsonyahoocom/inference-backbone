@@ -131,7 +131,7 @@ def derive_message_list(config: AgentRequest,
     seen_fingerprints = set()
     send_to_llm = []
     
-    history = compress_history(config, metrics, history, compact.upto)
+    history = compress_history(config, metrics, history, compact)
     
     live_total = 0 #used for metrics emit
     layer = 0 #used for metrics emit
@@ -142,6 +142,7 @@ def derive_message_list(config: AgentRequest,
             
         if token_quota < 0:
             #we are at the truncate boundary
+            compact.truncated_at = iteration.iteration
             break
             
         live_total += iter_tokens(iteration)

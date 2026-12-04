@@ -3,18 +3,21 @@
 import json
 from pathlib import Path
 import re
+import os
 import anyio
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from util.sorting import sort_identifiers
 
 # Base directory where artifacts are stored
-BASE_DIR = Path("/indexed-artifacts")
+def get_base_dir():
+    return Path(os.getenv("INDEXED_ARTIFACTS_DIR", "/srv/indexed-artifacts"))
+
 
 # Allowed document types based on contracts
 ALLOWED_DOC_TYPES = {"claim", 
                      "evidence", 
-                     "claim_evidence_edge", 
+                     "evidence_claim_edge", 
                      "agent_state", 
                      "final_answer", 
                      "task", 
@@ -39,11 +42,12 @@ def find_document_path(doc_type: str, identifier: str) -> Path | None:
     ):
         return None
 
-    file_path = BASE_DIR / doc_type / f"{identifier}.json"
+    file_path = get_base_dir() / doc_type / f"{identifier}.json"
 
     try:
-        file_path.resolve().relative_to(BASE_DIR.resolve())
-    except ValueError:
+        file_path.resolve().relative_to(get_base_dir().resolve())
+    except ValueError as e:
+        print(e)
         return None
 
     return file_path if file_path.is_file() else None
@@ -60,6 +64,7 @@ async def get_document_file(doc_type: str, identifier: str):
     identifier: str
         The filename (without extension) of the stored JSON.
     """
+    
     
     if doc_type not in ALLOWED_DOC_TYPES:
         raise HTTPException(
@@ -124,12 +129,12 @@ async def list_document_files(doc_type: str, execution_id: str):
         return {"error": f"unknown doc_type: {doc_type}"}
 
     
-    evidence_dir = BASE_DIR / doc_type
+    evidence_dir = get_base_dir() / doc_type
     if not evidence_dir.exists():
         return {"error": f"{doc_type} directory not found"}
 
     
-    files = [str(file).split("/")[-1] for file in evidence_dir.glob(f"{execution_id}-*.*") if file.is_file()]
+    files = [str(file).split("/")[-1] for file in evidence_dir.glob(f"{execution_id}_*.*") if file.is_file()]
     
     evidence_ids = [name.split(".")[0] for name in files]
     evidence_ids = sort_identifiers(evidence_ids)
@@ -148,7 +153,7 @@ async def list_full_trace_files(execution_id: str) -> dict:
     identifiers.
     """
     
-    files = [file for file in BASE_DIR.rglob(f"{execution_id}-*.*") if file.is_file()]
+    files = [file for file in get_base_dir().rglob(f"{execution_id}_*.*") if file.is_file()]
     trace_parts = {}
     for file in files:
         parts = str(file).split("/")

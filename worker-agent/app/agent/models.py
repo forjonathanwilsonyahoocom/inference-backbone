@@ -24,9 +24,11 @@ def materialize_agent_request(scaffold: AgentRequest) -> AgentRequest:
         worker_model=scaffold.worker_model if scaffold.worker_model is not None else "gpt-oss:20b",
         worker_temp=scaffold.worker_temp if scaffold.worker_temp is not None else 0.01,
         worker_num_ctx=scaffold.worker_num_ctx if scaffold.worker_num_ctx is not None else 40_960,
+        worker_num_predict=scaffold.worker_num_predict if scaffold.worker_num_predict is not None else 20_000,
         distillation_model=scaffold.distillation_model if scaffold.distillation_model is not None else "gpt-oss:20b",
         distillation_temp=scaffold.distillation_temp if scaffold.distillation_temp is not None else 0.01,
         distillation_num_ctx=scaffold.distillation_num_ctx if scaffold.distillation_num_ctx is not None else 40_960,
+        distillation_num_predict=scaffold.distillation_num_predict if scaffold.distillation_num_predict is not None else 20_000,
         distillation_delta_model=scaffold.distillation_delta_model if scaffold.distillation_delta_model is not None else "gpt-oss:20b",
         verbose=scaffold.verbose if scaffold.verbose is not None else False,
     )
@@ -86,5 +88,6 @@ class Compaction(BaseModel):
     summary_deltas: List[DistillationDelta] = [] #holds the list of delta update from the summary_aggregate to the latest summary
     fallback: str = ""  # only holds a mechanically extracted string when llm call fails multiple times TODO: Clean this out
     upto: int = 0       # history[:upto] is in the compaction
+    truncated_at: int = -1 #signal for compressor to stop handling
 
 

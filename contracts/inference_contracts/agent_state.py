@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, List, Literal
 from pydantic import BaseModel, field_validator, Field
-from contracts.inference_contracts.validations import ArtifactId
+from contracts.inference_contracts.artifact_identifier import ArtifactId
 
 # --------------------------------------------------------------------------- #
 # 1️⃣  Artifact
@@ -52,8 +52,8 @@ class Observation(BaseModel):
 # 3️⃣  Understanding
 # --------------------------------------------------------------------------- #
 class Understanding(BaseModel):
-    concept: str
-    detail: str
+    concept: str = Field(description="high level explanation of Understanding")
+    detail: str = Field(description="description of Understanding")
     confidence: float
 
     @field_validator("concept", "detail")
@@ -76,8 +76,8 @@ HypothesisStatus = Literal["pending", "supported", "ruled‑out"]
 
 
 class Hypothesis(BaseModel):
-    hypothesis: str
-    source: str
+    hypothesis: str = Field(description="statement of hypothesis")
+    source: str = Field(description="what hypothesis is based on")
     status: HypothesisStatus
     confidence: float
 
@@ -102,8 +102,8 @@ class Hypothesis(BaseModel):
 # 5️⃣  Completed Step
 # --------------------------------------------------------------------------- #
 class CompletedStep(BaseModel):
-    step: str
-    result: str
+    step: str = Field(description="description of what was attempted")
+    result: str = Field(description="outcome of step")
     confidence: float
 
     @field_validator("step", "result")

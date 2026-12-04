@@ -8,11 +8,11 @@ services:
     environment:
       GRAPHDB_URL: http://graphdb:7200/repositories/inference-backbone
       OLLAMA_BASE_URL: http://10.42.0.1:11434
-      OLLAMA_EMBED_MODEL: nomic-embed-text:v1.5
+      OLLAMA_EMBED_MODEL: embeddinggemma-2:740m
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
-      - ./datasets/backbone-api:/indexed-artifacts
+      - ./datasets/backbone-api:/srv/indexed-artifacts
     networks:
       worker-api:
       validator-api:
@@ -39,8 +39,10 @@ services:
     environment:
       OLLAMA_URL: http://10.42.0.192:11434
       WORKSPACE: /srv/agent-workspaces
+      HOME: /home/worker
     volumes:
       - ./worker-agent-workspace:/srv/agent-workspaces
+      - ./worker-home:/home/worker
     restart: unless-stopped
     networks:
       worker-api:

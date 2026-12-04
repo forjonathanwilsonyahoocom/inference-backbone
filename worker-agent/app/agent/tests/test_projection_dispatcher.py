@@ -30,22 +30,22 @@ def test_full_state_projection():
     # 2. Setup mock deltas
     mock_delta_no_retire = ElementDelta(action = DeltaAction.REFINE,
                                         confidence = 0.9,
-                                        latest_id = "l_1",
-                                        modifies_id = "required",
+                                        latest_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
+                                        prior_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
                                         text = "refined text snippet",)
     mock_delta_retire = ElementDelta(action = DeltaAction.RETIRE,
                                      confidence = 0.9,
-                                     modifies_id = "required",
-                                     latest_id = "required",
+                                     prior_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
+                                     latest_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
                                      text = "required",)
 
     # 3. Create items
     # Item 1 (Observation, safe)
-    item_obs_safe = create_mock_item(mock_observation, [mock_delta_no_retire], "obs_1_1")
+    item_obs_safe = create_mock_item(mock_observation, [mock_delta_no_retire], "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1")
     # Item 2 (Observation, retired)
-    item_obs_retired = create_mock_item(mock_observation, [mock_delta_retire], "obs_1_2")
+    item_obs_retired = create_mock_item(mock_observation, [mock_delta_retire], "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_2")
     # Item 3 (Hypothesis, safe)
-    item_hyp_safe = create_mock_item(mock_hypothesis, [mock_delta_no_retire], "hyp_1_1")
+    item_hyp_safe = create_mock_item(mock_hypothesis, [mock_delta_no_retire], "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_hypothesis_1")
 
     # 4. Build ExtendedAgentState (State with 2 populated parts)
     state_parts: Dict[str, List[ExtendedAgentStateItem]] = {
@@ -61,7 +61,7 @@ def test_full_state_projection():
     assert "Obs test statement" in worker_output
     assert "Hyp test hypothesis" in worker_output
     # Check that the retired item is correctly excluded
-    assert "obs_1_2" not in worker_output
+    assert "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_2" not in worker_output
 
     # 6. Test Delta Projection (Scaffolding for delta extraction)
     delta_output = project_for_delta(extended_state)
@@ -70,7 +70,7 @@ def test_full_state_projection():
     assert "observations" in delta_output
     assert "hypotheses" in delta_output
     # Check that only safe items (non-retired) are included in the delta scaffolding
-    assert "obs_1_1" in delta_output["observations"]
-    assert "obs_1_2" not in delta_output["observations"]
-    assert "hyp_1_1" in delta_output["hypotheses"]
+    assert "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_1" in delta_output["observations"]
+    assert "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_observation_2" not in delta_output["observations"]
+    assert "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_hypothesis_1" in delta_output["hypotheses"]
 

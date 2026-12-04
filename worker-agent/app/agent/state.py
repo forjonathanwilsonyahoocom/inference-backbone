@@ -28,6 +28,7 @@ def create_delta_llm(config: AgentRequest) -> ChatOllama:
         base_url=config.base_url,
         temperature=config.distillation_temp,
         num_ctx=config.distillation_num_ctx,
+        num_predict=config.distillation_num_predict,
     ).with_structured_output(DistillationDelta)
     
     return delta_llm
@@ -40,9 +41,12 @@ def get_delta(config: AgentRequest, metrics: MetricsWrapper, info: InfoNode, com
     # We need to ensure project_for_delta is imported/accessible here.
     # Assuming necessary imports from agent.state_projection are available in state.py
     
-    prior_projection = project_for_delta(compact.aggregation)
     latest_projection = project_for_delta(compact.states[-1])
-    
+    if not latest_projection:
+        return None
+        
+    prior_projection = project_for_delta(compact.aggregation)
+       
     conv_text = f"PRIOR_AGGREGATION:{json.dumps(prior_projection, indent=2)}\nLATEST_SUMMARY:{json.dumps(latest_projection, indent=2)}"
     
     if config.verbose:

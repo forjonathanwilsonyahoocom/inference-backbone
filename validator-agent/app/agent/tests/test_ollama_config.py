@@ -10,12 +10,14 @@ def test_get_ollama_config_with_overrides():
     model = "my-custom-model"
     context = 8192
     temp = 0.05
-    config = get_ollama_config(model=model, model_context=context, model_temp=temp)
+    custom_base_url = "http://custom-ollama-host:11434"
+    config = get_ollama_config(model=model, model_context=context, model_temp=temp, base_url=custom_base_url)
     
     # Assert overrides are correctly applied
     assert config["model"] == model
     assert config["num_ctx"] == context
     assert config["temperature"] == temp
+    assert config["base_url"] == custom_base_url
 
 def test_get_ollama_config_with_defaults():
     # Test without overrides (should use environment or internal defaults)

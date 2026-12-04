@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from contracts.inference_contracts.episode import Episode
 from contracts.inference_contracts.info import InfoContainer, InfoNode
 from contracts.inference_contracts.info_chunk import InfoChunk
-from contracts.inference_contracts.validations import validate_artifact_id
+from contracts.inference_contracts.artifact_identifier import validate_artifact_id
 from util.chunker import chunk_text
 from typing import List, Dict
 from util.embedding_provider import OllamaEmbeddingProvider
@@ -27,7 +27,8 @@ async def vector_store_episode_part(embedding_provider, info_chunk_collection, c
             execution_id=payload.info.execution_id,
             source_id=payload.info.id,
             item_id=section_item_id,
-            info_type=F"Episode.{section}",
+            source_type=section,
+            info_type="Episode",
             instance_number=0,
             content=raw_chunk,
             chunk_index=idx,

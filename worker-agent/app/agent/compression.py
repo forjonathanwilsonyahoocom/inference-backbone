@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional
 from langchain_core.messages import AIMessage
 
 from observability.metrics import MetricsWrapper
-from agent.models import Iteration
+from agent.models import Iteration, Compaction
 from contracts.inference_contracts.worker_agent_request import AgentRequest
 from toolbox.compressors import get_compressor, semantic_compressor
 
@@ -87,16 +87,15 @@ def compress_response(metrics: MetricsWrapper, resp: AIMessage, limit: int) -> A
 # Main compression routine
 # ---------------------------------------------------------------------------
 
-def compress_history(config: AgentRequest, metrics: MetricsWrapper, history: List[Iteration], upto: int) ->  List[Iteration]:
+def compress_history(config: AgentRequest, metrics: MetricsWrapper, history: List[Iteration], compact: Compaction) ->  List[Iteration]:
     """Compress the *raw* fields of ``history``.
 
     Parameters
     ----------
     history:
         The list of :class:`Iteration` objects.
-    upto:
-        Iterations with ``iteration <= upto`` are considered already
-        folded into the summary and are skipped.
+    compact:
+        current state of compaction.
 
     Returns
     -------
@@ -108,7 +107,8 @@ def compress_history(config: AgentRequest, metrics: MetricsWrapper, history: Lis
 
     age = 0
     for it in reversed(history):
-        if it.iteration <= upto:
+        # TODO: probably just remove this truncated_at limit, or move the counting of quota and set truncated_at here
+        if it.iteration < (compact.truncated_at - 10):
             break
 
         for wrapper in it.tool_call_results:

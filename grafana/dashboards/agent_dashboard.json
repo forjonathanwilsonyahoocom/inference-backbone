@@ -534,7 +534,7 @@
             "barAlignment": 0,
             "barWidthFactor": 0.9,
             "drawStyle": "bars",
-            "fillOpacity": 1,
+            "fillOpacity": 0,
             "gradientMode": "none",
             "hideFrom": {
               "legend": false,
@@ -831,6 +831,6 @@
   "timezone": "browser",
   "title": "Agent Metrics",
   "uid": "cfz92g6mds2dcf",
-  "version": 6,
+  "version": 8,
   "weekStart": ""
 }

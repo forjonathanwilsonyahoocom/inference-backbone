@@ -24,24 +24,24 @@ def test_artifact_projection():
     # Setup mock deltas
     mock_delta_no_retire = ElementDelta(action = DeltaAction.REFINE,
                                         confidence = 0.9,
-                                        modifies_id = "required",
-                                        latest_id = "required",
+                                        prior_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
+                                        latest_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
                                         text = "required",)
 
     mock_delta_retire = ElementDelta(action = DeltaAction.RETIRE,
                                      confidence = 0.9,
-                                     modifies_id = "required",
-                                     latest_id = "required",
+                                     prior_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
+                                     latest_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
                                      text = "required",)
 
     # Test case 1: No RETIRE -> Should return markdown
-    item_safe = create_mock_item(mock_artifact, [mock_delta_no_retire], "art_1_1")
+    item_safe = create_mock_item(mock_artifact, [mock_delta_no_retire], "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_artifact_1")
     worker_output_safe = proj_worker_artifact(item_safe)
     assert worker_output_safe is not None
-    assert "Artifact ID: art_1_1" in worker_output_safe
+    assert "Artifact ID: 0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_artifact_1" in worker_output_safe
 
     # Test case 2: Contains RETIRE -> Should return None
-    item_retired = create_mock_item(mock_artifact, [mock_delta_retire], "art_1_2")
+    item_retired = create_mock_item(mock_artifact, [mock_delta_retire], "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_artifact_2")
     worker_output_retired = proj_worker_artifact(item_retired)
     assert worker_output_retired is None
 
@@ -61,24 +61,24 @@ def test_completed_step_projection():
     # Setup mock deltas
     mock_delta_no_retire =ElementDelta(action = DeltaAction.REFINE,
                                        confidence = 0.9,
-                                       modifies_id = "required",
-                                       latest_id = "required",
+                                       prior_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
+                                       latest_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
                                        text = "required",)
 
     mock_delta_retire =  ElementDelta(action = DeltaAction.RETIRE,
                                       confidence = 0.9,
-                                      modifies_id = "required",
-                                      latest_id = "required",
+                                      prior_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
+                                      latest_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
                                       text = "required",)
 
     # Test case 1: No RETIRE -> Should return markdown
-    item_safe = create_mock_item(mock_step, [mock_delta_no_retire], "com_1_1")
+    item_safe = create_mock_item(mock_step, [mock_delta_no_retire], "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_completedstep_1")
     worker_output_safe = proj_worker_completed(item_safe)
     assert worker_output_safe is not None
-    assert "Completed Step ID: com_1_1" in worker_output_safe
+    assert "Completed Step ID: 0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_completedstep_1" in worker_output_safe
 
     # Test case 2: Contains RETIRE -> Should return None
-    item_retired = create_mock_item(mock_step, [mock_delta_retire], "com_1_2")
+    item_retired = create_mock_item(mock_step, [mock_delta_retire], "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_completedstep_2")
     worker_output_retired = proj_worker_completed(item_retired)
     assert worker_output_retired is None
 
@@ -98,24 +98,25 @@ def test_understanding_projection():
     # Setup mock deltas
     mock_delta_no_retire = ElementDelta(action = DeltaAction.REFINE,
                                         confidence = 0.9,
-                                        modifies_id = "required",
-                                        latest_id = "required",
+                                        prior_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
+                                        latest_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
                                         text = "required",)
 
     mock_delta_retire = ElementDelta(action = DeltaAction.RETIRE,
                                      confidence = 0.9,
-                                     modifies_id = "required",
-                                     latest_id = "required",
+                                     prior_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
+                                     latest_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
                                      text = "required",)
 
     # Test case 1: No RETIRE -> Should return markdown
-    item_safe = create_mock_item(mock_understanding, [mock_delta_no_retire], "und_1_1")
+    item_safe = create_mock_item(mock_understanding, [mock_delta_no_retire], "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_understanding_1")
     worker_output_safe = proj_worker_understanding(item_safe)
     assert worker_output_safe is not None
-    assert "- Understanding (ID: und_1_1): 'test concept'\n  - Action: REFINE, Latest ID: required, Text: required..." in worker_output_safe
+    assert "- Understanding (ID: 0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_understanding_1): 'test concept'" in worker_output_safe
+    assert "- Action: REFINE, Latest ID: 0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1, Text: required..." in worker_output_safe
 
     # Test case 2: Contains RETIRE -> Should return None
-    item_retired = create_mock_item(mock_understanding, [mock_delta_retire], "und_1_2")
+    item_retired = create_mock_item(mock_understanding, [mock_delta_retire], "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_understanding_2")
     worker_output_retired = proj_worker_understanding(item_retired)
     assert worker_output_retired is None
 
@@ -137,24 +138,24 @@ def test_hypothesis_projection():
     # Setup mock deltas
     mock_delta_no_retire = ElementDelta(action = DeltaAction.REFINE,
                                         confidence = 0.9,
-                                        modifies_id = "required",
-                                        latest_id = "required",
+                                        prior_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
+                                        latest_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
                                         text = "required",)
 
     mock_delta_retire = ElementDelta(action = DeltaAction.RETIRE,
                                      confidence = 0.9,
-                                     modifies_id = "required",
-                                     latest_id = "required",
+                                     prior_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
+                                     latest_id = "0f2daae0-d8a7-4734-8766-d086baaaef18_required_1_required_1",
                                      text = "required",)
 
     # Test case 1: No RETIRE -> Should return markdown
-    item_safe = create_mock_item(mock_hypothesis, [mock_delta_no_retire], "hyp_1_1")
+    item_safe = create_mock_item(mock_hypothesis, [mock_delta_no_retire], "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_hypothesis_1")
     worker_output_safe = proj_worker_hypothesis(item_safe)
     assert worker_output_safe is not None
-    assert "- Hypothesis (ID: hyp_1_1): 'test hypothesis'" in worker_output_safe
+    assert "- Hypothesis (ID: 0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_hypothesis_1): 'test hypothesis'" in worker_output_safe
 
     # Test case 2: Contains RETIRE -> Should return None
-    item_retired = create_mock_item(mock_hypothesis, [mock_delta_retire], "hyp_1_2")
+    item_retired = create_mock_item(mock_hypothesis, [mock_delta_retire], "0f2daae0-d8a7-4734-8766-d086baaaef18_state_1_hypothesis_2")
     worker_output_retired = proj_worker_hypothesis(item_retired)
     assert worker_output_retired is None
 

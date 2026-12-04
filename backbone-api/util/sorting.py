@@ -1,43 +1,15 @@
 from typing import List, Dict, Tuple
+from contracts.inference_contracts.artifact_identifier import get_artifact_id_number, ArtifactIdPart
 import re
 
-
-def _extract_numbers(part: str) -> Tuple[int, ...]:
-    """
-    Extract the integer(s) that appear at the end of *part*.
-
-    The function splits *part* on the last hyphen and tries to parse the tail
-    as an integer. If that fails (e.g. because there is no trailing number),
-    it simply returns an empty tuple.
-
-    Parameters
-    ----------
-    part : str
-        A substring that ends with a hyphen‑separated number, e.g.
-        'fa6055ab-5acc-4d04-bda8-098b0a7528e0-11'.
-
-    Returns
-    -------
-    tuple[int, ...]
-        A one‑element tuple containing the number.
-    """
-    # We use rsplit to keep everything after the final '-' character.
-    suffix = part.rsplit('-', 1)[-1]
-    try:
-        return (int(suffix),)
-    except ValueError:
-        # If for some reason the suffix isn't numeric, return an empty key.
-        return ()
-
-
-def sort_by_trailing(s: str) -> Tuple[int, ...]:
+def sort_by_type_1(s: str) -> Tuple[int, ...]:
     """
     Return a key that can be used to sort the string *s*.
 
     For strings of the form
 
-        uuid-<id1>
-        uuid-<id1>_uuid-<id2>
+        uuid_<t1>_<id1>
+        uuid_<t1>_<id1>_uuid_<t1>_<id1>
 
     the key is
 
@@ -54,14 +26,14 @@ def sort_by_trailing(s: str) -> Tuple[int, ...]:
     tuple[int, ...]
         The sort key.
     """
-    if '_' in s:
-        first, second = s.split('_', 1)
-        n1 = _extract_numbers(first)
-        n2 = _extract_numbers(second)
+    if '~' in s:
+        first, second = s.split('~', 1)
+        n1 = (int(get_artifact_id_number(first, ArtifactIdPart.TYPE_1)),)
+        n2 = (int(get_artifact_id_number(second, ArtifactIdPart.TYPE_1)),)
         # Combine into a tuple that sorts by first then second
         return n1 + n2
     else:
-        return _extract_numbers(s)
+        return (int(get_artifact_id_number(s, ArtifactIdPart.TYPE_1)))
 
 def sort_identifiers(strings: List[str]) -> List[str]:
     """
@@ -77,5 +49,5 @@ def sort_identifiers(strings: List[str]) -> List[str]:
     list[str]
         A new list, sorted in ascending order.
     """
-    return sorted(strings, key=sort_by_trailing)
+    return sorted(strings, key=sort_by_type_1)
 

@@ -2,9 +2,12 @@ import httpx
 from datetime import datetime, UTC
 from typing import List, Dict
 import json
+import uuid
 from contracts.inference_contracts.claim import Claim
 from contracts.inference_contracts.info import InfoContainer, InfoNode
-from contracts.inference_contracts.claim_evidence_edge import ClaimEvidenceEdge
+from contracts.inference_contracts.info import InfoEdge
+
+from contracts.inference_contracts.artifact_identifier import get_artifact_id_number, ArtifactIdPart
 
 from contracts.general_contracts.text_analysis import ReportForEpisodeExtraction
 
@@ -14,7 +17,7 @@ from contracts.inference_contracts.episode import Episode
 
 async def build_evidence_text(e: dict) -> str:
     try:
-        iteration = int(e.get('evidence_id').split('-')[-1])
+        iteration = get_artifact_id_number(e.get('evidence_id'), ArtifactIdPart.TYPE_1)
         tool = e.get('evidence_type', 'Nothing') #this will be the name of the tool called
         result = str(e.get('content', 'None' )) #this is the result of the tool call
         metadata = str(e.get('metadata')) #includes args to tool
@@ -54,17 +57,23 @@ async def link_claims_to_evidence(config: dict, support_map: dict):
     async with httpx.AsyncClient(timeout=10) as client:
         for claim_id, supporting in support_map.items():
             for evidence_id, support in supporting.items():
-                payload = ClaimEvidenceEdge(
-                    claim_id=claim_id,
-                    evidence_id=evidence_id,
-                    support=support,
+                payload = InfoEdge(
+                    id = str(uuid.uuid4()),
+                    source_id=evidence_id,
+                    source_type = "evidence",
+                    target_id=claim_id,
+                    target_type = "claim",
+                    type="supports",
+                    context="considering tool calls and commentary against claims derived from task and final answer",
+                    weight=support,
+                    execution_id = config["execution_id"],
                     model_name=config['model'],
                     observed_at=now,
                     retrieved_at=now,
                 )
                 try:
                     await client.post(
-                        f"{base_url}/ingest/claim_evidence_edge",
+                        f"{base_url}/ingest/edge",
                         json=payload.model_dump(mode="json"),
                     )
                 except Exception as e:
@@ -80,7 +89,7 @@ async def ingest_claims(config: dict, execution_id: str, claims_extracted: Extra
     claims_persisted: List[Claim] = []
     async with httpx.AsyncClient(timeout=10) as client:
         for i, extracted_claim in enumerate(claims_extracted.claims):
-            claim_id = f"{execution_id}-{i}"
+            claim_id = f"{execution_id}_claim_{i}"
             
             claim_to_persist = Claim(
                 claim_id=claim_id,
@@ -107,7 +116,7 @@ async def ingest_claims(config: dict, execution_id: str, claims_extracted: Extra
 async def ingest_episode(config: dict, execution_id: str, episode: Episode) :
     now = datetime.now(UTC).isoformat()
     base_url = "http://backbone-api:8000"
-    info = InfoNode(id=f"{execution_id}-1",
+    info = InfoNode(id=f"{execution_id}_episode_1",
                     execution_id=execution_id,
                     model=config["model"],
                     )
@@ -163,10 +172,10 @@ async def fetch_closest_evidence(to_claims: list[Claim], execution_id: str) -> L
             payload = {
               "query": claim.content,
               "limit" : 20,
+              "info_type" : "Evidence",
               "execution_id" : execution_id,
             }
-            #print(payload)
-            file_resp = await client.post(f"{base_url}/search/evidence",
+            file_resp = await client.post(f"{base_url}/search/info",
                                           data=json.dumps(payload).encode("utf8"),
                                           headers={"Content-Type": "application/json"})
             if file_resp.status_code != 200:
@@ -175,8 +184,9 @@ async def fetch_closest_evidence(to_claims: list[Claim], execution_id: str) -> L
                 search_results = file_resp.json()
                 for y in search_results:
                     #build up distinct list of evidence with content close to claim content
-                    nearby.add(y["properties"]["evidence_id"])
-            except Exception:
+                    nearby.add(y["properties"]["source_id"])
+            except Exception as e:
+                print("failed to parse result",e)
                 continue
         print(nearby)
         # 2. Fetch file content for each ID in set
