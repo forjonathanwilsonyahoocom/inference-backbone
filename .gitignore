@@ -5,6 +5,7 @@ tome.sh
 init.lock
 __pycache__/
 worker-agent-workspace/
+worker-home/
 datasets/
 .Trash*/
 **/*.egg-info/
