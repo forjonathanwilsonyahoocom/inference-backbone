@@ -39,7 +39,7 @@ def propose_relationship(about: str,
                          relationship_type: str,
                          explanation: str,
                          confidence: float) -> str:
-    PR_DOCSTRING
+    
     if relationship_type not in accepted_edges:
         raise ValueError(f"relationship_type must be one of: {accepted_edges}")
     

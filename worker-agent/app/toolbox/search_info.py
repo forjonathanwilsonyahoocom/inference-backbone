@@ -10,7 +10,7 @@ import json
 
 
 @tool
-def search_info(about: str, query: str, limit: int, info_type_filter: Optional[str], source_type_filter: Optional[str], execution_id_filter: Optional[str], instance_number_filter: Optional[int]) -> str:
+def search_info(about: str, query: str, limit: int,  execution_id_filter: Optional[str], source_type_filter: Optional[str], instance_number_filter: Optional[int], info_type_filter: Optional[str] ) -> str:
     """
 Search knowledge base for tool result fragments to propose linkages to
 
@@ -42,6 +42,7 @@ Returns
 -------
 str
     JSON‑encoded list of ranked info chunks. Empty list if none.
+    NOTE: returned ids are in the form <execution_id>_<provenance identifiers>
     
 """
     payload = {
@@ -62,8 +63,9 @@ str
         
         filtered = []
         for hit in resp.json():
-            compressed_hit = {"source_id": hit["properties"]["source_id"],
+            compressed_hit = {"id": hit["properties"]["item_id"],
                               "source_type": hit["properties"]["source_type"],
+                              "info_type": hit["properties"]["info_type"],
                               "content": hit["properties"]["content"],
                               "distance": hit["distance"],
                              }
