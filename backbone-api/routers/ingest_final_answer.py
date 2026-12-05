@@ -50,6 +50,7 @@ async def ingest_final_answer(payload: FinalAnswer) -> Dict:
                     chunk_id=context_based_id(raw_chunk),
                     execution_id=payload.execution_id,
                     source_id=payload.final_answer_id,
+                    item_id=payload.final_answer_id,
                     info_type="FinalAnswer",
                     instance_number=payload.instance_number,
                     content=raw_chunk,
