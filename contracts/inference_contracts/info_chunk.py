@@ -5,7 +5,7 @@ class InfoChunk(BaseModel):
     execution_id: str #everything comes from executions
     source_id: str #the id of the source this was derived from
     source_type: str | None = None #subtype, toolname or agent state section
-    item_id: str | None = None #id assigned to derived item 
+    item_id: str #id assigned to derived item 
     info_type: str #the source object type
     instance_number_start: int = 0 #only used as lower bound when range of iterations results in this
     instance_number: int # source object numbering within the execution

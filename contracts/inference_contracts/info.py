@@ -31,6 +31,10 @@ EdgeType = Literal[
     "derived_from",
     "depends_on",
     "reports",
+    "related_to",
+    "refines",
+    "generalizes",
+    "specializes"
 ]
 
 class InfoEdge(BaseModel):

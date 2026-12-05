@@ -88,7 +88,7 @@ def test_basic_type_1_edge_sorting_when_type_2_is_present():
                 f"{base_id}_evidence_4_part_2~supports~{base_id}_evidence_10~{base_id}",
                 f"{base_id}_evidence_1~supports~{base_id}_evidence_10_part_2~{base_id}",
                 f"{base_id}_evidence_1~supports~{base_id}_evidence_1_part_2~{base_id}",
-                f"{base_id}_evidence_1~supports~{base_id}_evidence_3_part_2~{base_id}",
+                f"{base_id}_evidence_1~derived_from~{base_id}_evidence_3_part_2~{base_id}",
                 f"{base_id}_evidence_2~supports~{base_id}_evidence_10~{base_id}",
                  ]
 
@@ -96,7 +96,7 @@ def test_basic_type_1_edge_sorting_when_type_2_is_present():
     
     assert f"{base_id}_evidence_10_part_2~supports~{base_id}_evidence_10~{base_id}" == sorted_list[-1]
     assert f"{base_id}_evidence_1~supports~{base_id}_evidence_1_part_2~{base_id}" == sorted_list[0]
-    assert f"{base_id}_evidence_1~supports~{base_id}_evidence_3_part_2~{base_id}" == sorted_list[1]
+    assert f"{base_id}_evidence_1~derived_from~{base_id}_evidence_3_part_2~{base_id}" == sorted_list[1]
     assert f"{base_id}_evidence_1~supports~{base_id}_evidence_10_part_2~{base_id}" == sorted_list[2]
     assert f"{base_id}_evidence_2~supports~{base_id}_evidence_10~{base_id}" == sorted_list[3]
     assert f"{base_id}_evidence_4_part_2~supports~{base_id}_evidence_10~{base_id}" == sorted_list[4]
