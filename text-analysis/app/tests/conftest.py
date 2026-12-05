@@ -44,7 +44,7 @@ def _evidence_record(**overrides) -> dict:
         "evidence_type": "read_file",
         "source_type": "tool_call_result",
         "content": "some file content",
-        "evidence_id": "0f2daae0-d8a7-4734-8766-d086baaaef18_evidence_0",
+        "evidence_id": "01a242d6-d651-71e5-926b-b48655ae1e26_evidence_0",
         "iteration": 0,
         "metadata": {"args": {"about": "read", "path": "/etc/hosts"}},
         **overrides,
@@ -54,7 +54,7 @@ def _evidence_record(**overrides) -> dict:
 def _claim_record(**overrides) -> dict:
     return {
         "content": "The model supports test coverage.",
-        "claim_id": "0f2daae0-d8a7-4734-8766-d086baaaef18_claim_0",
+        "claim_id": "01a242d6-d651-71e5-926b-b48655ae1e26_claim_0",
         "importance": 0.9,
         **overrides,
     }
@@ -62,8 +62,8 @@ def _claim_record(**overrides) -> dict:
 
 def _edge_record(**overrides) -> dict:
     return {
-        "target_id": "0f2daae0-d8a7-4734-8766-d086baaaef18_claim_0",
-        "source_id": "0f2daae0-d8a7-4734-8766-d086baaaef18_evidence_0",
+        "target_id": "01a242d6-d651-71e5-926b-b48655ae1e26_claim_0",
+        "source_id": "01a242d6-d651-71e5-926b-b48655ae1e26_evidence_0",
         "weight": 0.7,
         **overrides,
     }

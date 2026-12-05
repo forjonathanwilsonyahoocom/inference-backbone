@@ -34,23 +34,23 @@ def create_dummy_file(temp_dir: str, doc_type: str, identifier: str, content: st
 def test_get_document_file_success(setup_test_data):
     # Setup data
     dummy_doc_type = "claim"
-    dummy_identifier = "0f2daae0-d8a7-4734-8766-d086baaaef18_claim_0"
+    dummy_identifier = "01a242d6-d651-71e5-926b-b48655ae1e26_claim_0"
     create_dummy_file(setup_test_data, dummy_doc_type, dummy_identifier, '{"test": "dummy_claim_data"}')
     
     # Test
-    response = client.get("/file/claim/0f2daae0-d8a7-4734-8766-d086baaaef18_claim_0")
+    response = client.get("/file/claim/01a242d6-d651-71e5-926b-b48655ae1e26_claim_0")
     assert response.status_code == 200
     assert '{"test": "dummy_claim_data"}' in response.text
 
 def test_get_document_file_not_found(setup_test_data):
     # Test with non-existent identifier
-    response = client.get("/file/claim/0f2daae0-d8a7-4734-8766-d086baaaef18_claim_100")
+    response = client.get("/file/claim/01a242d6-d651-71e5-926b-b48655ae1e26_claim_100")
     assert response.status_code == 404
 
 def test_list_document_files_success(setup_test_data):
     # Setup data
     dummy_doc_type = "claim"
-    base_id = "0f2daae0-d8a7-4734-8766-d086baaaef18"
+    base_id = "01a242d6-d651-71e5-926b-b48655ae1e26"
     identifier_1 = f"{base_id}_claim_0"
     identifier_2 = f"{base_id}_claim_1"
     create_dummy_file(setup_test_data, dummy_doc_type, identifier_1, '{"test": "dummy_claim_data_1"}')
@@ -64,7 +64,7 @@ def test_list_document_files_success(setup_test_data):
 
 def test_list_full_trace_files_success(setup_test_data):
     # Setup data
-    base_id = "0f2daae0-d8a7-4734-8766-d086baaaef18"
+    base_id = "01a242d6-d651-71e5-926b-b48655ae1e26"
     dummy_doc_type_1 = "evidence"
     dummy_doc_type_2 = "claim"
     identifier_1 = f"{base_id}_evidence_1"
@@ -90,7 +90,7 @@ def test_full_trace_returns_files_in_artifact_order(setup_test_data):
     Regression test: files must come back ordered by artifact number, not
     lexicographically.  "_10" sorts before "_2" as a plain string, so the
     sorted output must not be the identity permutation."""
-    base_id = "0f2daae0-d8a7-4734-8766-d086baaaef18"
+    base_id = "01a242d6-d651-71e5-926b-b48655ae1e26"
     create_dummy_file(setup_test_data, "evidence", f"{base_id}_evidence_01", '{}')
     create_dummy_file(setup_test_data, "evidence", f"{base_id}_evidence_10", '{}')
     create_dummy_file(setup_test_data, "evidence", f"{base_id}_evidence_2", '{}')
@@ -107,7 +107,7 @@ def test_full_trace_returns_files_in_artifact_order(setup_test_data):
 
 def test_full_trace_returns_unknown_doc_type_error(setup_test_data):
     """A doc_type with no stored files must be absent from the response."""
-    base_id = "0f2daae0-d8a7-4734-8766-d086baaaef18"
+    base_id = "01a242d6-d651-71e5-926b-b48655ae1e26"
     create_dummy_file(setup_test_data, "evidence", f"{base_id}_evidence_01", '{}')
 
     response = client.get(f"/full_trace/{base_id}")

@@ -34,7 +34,7 @@ info_type_filter : Optional[str]
 source_type_filter :  Optional[str]
     optional result set filter, discover options from unfiltered calls
 execution_id_filter : Optional[str]
-    optional filter for chunk source (uuid4)
+    optional filter for chunk source (uuid7)
 instance_number_filter : int
     optional filter for chunk source
 

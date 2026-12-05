@@ -12,7 +12,7 @@ from util.embedding_provider import OllamaEmbeddingProvider
 from util.file_persistence import write_to_file
 from util.identity import context_based_id
 from clients.weaviate import get_weaviate_client, ensure_weaviate_collection
-import uuid
+from uuid import uuid7
 from projections.graphdb.turtle import write_object_to_graphdb
 
 ingest_episode_router = APIRouter()
@@ -81,11 +81,11 @@ async def episode_ingest(payload: InfoContainer[Episode]) -> Dict:
         # ---- 1️⃣  Embed with a context‑manager ----
         async with OllamaEmbeddingProvider() as embedding_provider:
             chunk_ids = []
-            section_id = str(uuid.uuid4())
+            section_id = str(uuid7())
             chunk_ids = await vector_store_episode_part(embedding_provider, info_chunk_collection, chunk_ids, payload, "mission", section_id, 1, mission_string)
 
             for section in ["significant_events","findings","lessons","unresolved_questions","evidence_refs"]:
-                section_id = str(uuid.uuid4())
+                section_id = str(uuid7())
                 for i, section_item in enumerate(getattr(payload.contains, section, [])):
                     chunk_ids = await vector_store_episode_part(embedding_provider, info_chunk_collection, chunk_ids, payload, section, section_id, i, section_item)
             

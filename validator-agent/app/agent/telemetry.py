@@ -2,7 +2,8 @@ import httpx
 from datetime import datetime, UTC
 from typing import List, Dict
 import json
-import uuid
+from uuid import uuid7
+
 from contracts.inference_contracts.claim import Claim
 from contracts.inference_contracts.info import InfoContainer, InfoNode
 from contracts.inference_contracts.info import InfoEdge
@@ -58,7 +59,7 @@ async def link_claims_to_evidence(config: dict, support_map: dict):
         for claim_id, supporting in support_map.items():
             for evidence_id, support in supporting.items():
                 payload = InfoEdge(
-                    id = str(uuid.uuid4()),
+                    id = str(uuid7()),
                     source_id=evidence_id,
                     source_type = "evidence",
                     target_id=claim_id,
