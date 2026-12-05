@@ -12,7 +12,6 @@ from util.embedding_provider import OllamaEmbeddingProvider
 from util.file_persistence import write_to_file
 from util.identity import context_based_id
 from clients.weaviate import get_weaviate_client, ensure_weaviate_collection
-import uuid
 from projections.graphdb.turtle import write_object_to_graphdb
 
 ingest_agent_state_delta_router = APIRouter()

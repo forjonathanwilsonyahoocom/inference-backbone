@@ -22,8 +22,8 @@ async def edge_ingest(payload: InfoEdge) -> Dict:
     try:
         # Persist to file
         edge_type = f"{payload.source_type}_{payload.target_type}_edge"
-        
-        identifier = f"{payload.source_id}~{payload.target_id}"
+            
+        identifier = f"{payload.source_id}~{payload.type}~{payload.target_id}~{payload.id}"
         file_path = write_to_file(
             content=payload,
             location=edge_type,

@@ -58,6 +58,7 @@ async def claim_ingest(payload: Claim) -> Dict:
                     chunk_id=context_based_id(raw_chunk),
                     execution_id=payload.execution_id,
                     source_id=payload.claim_id,
+                    item_id=payload.claim_id,
                     source_type="Task~FinalAnswer",
                     info_type="Claim",
                     instance_number=payload.instance_number,

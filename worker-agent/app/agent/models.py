@@ -1,5 +1,5 @@
 from typing import Tuple, Any, Optional, List, Dict
-import uuid
+from uuid import uuid7
 from pydantic import BaseModel
 from contracts.inference_contracts.agent_state_delta import DistillationDelta
 from contracts.inference_contracts.agent_state_extended import ExtendedAgentState
@@ -15,7 +15,7 @@ def materialize_agent_request(scaffold: AgentRequest) -> AgentRequest:
         base_url=scaffold.base_url,
         mode=scaffold.mode,
         system_message=scaffold.system_message if scaffold.system_message is not None else DEFAULT_SYSTEM_PROMPT,
-        execution_id=scaffold.execution_id if scaffold.execution_id is not None else str(uuid.uuid4()),
+        execution_id=scaffold.execution_id if scaffold.execution_id is not None else str(uuid7()),
         max_iterations=scaffold.max_iterations if scaffold.max_iterations is not None else 150,
         truncate_at=scaffold.truncate_at if scaffold.truncate_at is not None else 20_000, #this is a token estimate
         distill_at=scaffold.distill_at if scaffold.distill_at is not None else 2_000, #this is a token estimate

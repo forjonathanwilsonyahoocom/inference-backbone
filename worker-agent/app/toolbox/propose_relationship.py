@@ -1,37 +1,26 @@
 import json
 
 from langchain.tools import tool
-from typing import  Any
+from typing import  Any, get_args
 import json
+from contracts.inference_contracts.info import EdgeType
 
 
+accepted_edges = get_args(EdgeType)
 
-@tool
-def propose_relationship(about: str, 
-                         source_chunk_id: str,
-                         target_chunk_id: str,
-                         relationship_type: str,
-                         explanation: str,
-                         confidence: float) -> str:
-    """record a proposed relationship between candidate chunks
+PR_DOCSTRING = f"""record a proposed relationship between candidate chunks
 
 Parameters
 ----------
 about : str
     A short description of what the call is about, hint for summarization and retrieval.
-source_chunk_id : str
-    the first chunk in the relationship
-target_chunk_id : str
-    the second chunk in the relationship
+source_id : str
+    the first item in the relationship
+target_id : str
+    the second item in the relationship
 relationship_type : str
     relationship_type is one of:
-    {"related_to",
-     "supports",
-     "contradicts",
-     "refines",
-     "generalizes",
-     "specializes"}
-     
+       {accepted_edges},     
 explanation : str
     short summary of relationship 
 confidence : float 
@@ -43,9 +32,20 @@ str
     JSON‑encoded representation of relationship.
     
 """
+@tool(description = PR_DOCSTRING)
+def propose_relationship(about: str, 
+                         source_id: str,
+                         target_id: str,
+                         relationship_type: str,
+                         explanation: str,
+                         confidence: float) -> str:
+    
+    if relationship_type not in accepted_edges:
+        raise ValueError(f"relationship_type must be one of: {accepted_edges}")
+    
     payload = {
-        "source_chunk_id": source_chunk_id,
-        "target_chunk_id": target_chunk_id,
+        "source_id": source_id,
+        "target_id": target_id,
         "relationship_type": relationship_type,
         "explanation": explanation,
         "confidence": confidence,

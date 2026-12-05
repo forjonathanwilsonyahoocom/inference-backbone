@@ -51,6 +51,7 @@ async def ingest_task(payload: Task) -> Dict:
                     chunk_id=context_based_id(raw_chunk),
                     execution_id=payload.execution_id,
                     source_id=payload.task_id,
+                    item_id=payload.task_id,
                     info_type="Task",
                     instance_number=payload.instance_number,
                     content=raw_chunk,

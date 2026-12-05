@@ -31,6 +31,10 @@ EdgeType = Literal[
     "derived_from",
     "depends_on",
     "reports",
+    "related_to",
+    "refines",
+    "generalizes",
+    "specializes"
 ]
 
 class InfoEdge(BaseModel):
@@ -44,6 +48,7 @@ class InfoEdge(BaseModel):
     type: EdgeType
     context: str | None = None
     weight: float | None = Field(default=None, ge=0, le=1)
+    confidence: float | None = Field(default=None, ge=0, le=1) #place holder for now
     execution_id: str | None = None
 
     model_name: str

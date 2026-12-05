@@ -18,7 +18,7 @@ from util.embedding_provider import OllamaEmbeddingProvider
 from util.file_persistence import write_to_file
 from util.identity import context_based_id
 from clients.weaviate import get_weaviate_client, ensure_weaviate_collection
-import uuid
+from uuid import uuid7
 import json
 from projections.graphdb.turtle import write_object_to_graphdb
 
@@ -69,7 +69,7 @@ async def agent_state_ingest(payload: InfoContainer[Dict]) -> Dict:
             total_chunk_count = 0
             chunk_ids = []
             for section in ["artifacts", "observations", "understandings", "hypotheses", "completed_steps"]:
-                section_id = str(uuid.uuid4())
+                section_id = str(uuid7())
                 for i, section_item_extended in enumerate(payload.contains.get("state_parts",{}).get(section, [])):
                     section_item_id = section_item_extended["id"] #no fallback here missing id is failure
                     section_item = section_item_extended["contains"] #no fallback here missing id is failure
