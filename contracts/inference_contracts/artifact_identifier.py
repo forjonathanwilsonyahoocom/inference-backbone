@@ -28,7 +28,7 @@ _ARTIFACT_ID_PATTERN = re.compile(
 
 def validate_artifact_id(value: str) -> str:
     if not _ARTIFACT_ID_PATTERN.fullmatch(value):
-        raise ValueError("Expected UUID4[_type_number]+ identifier, EXAMPLES: [01a242d6-d651-71e5-926b-b48655ae1e26_state_23, 01a242d6-d651-71e5-926b-b48655ae1e26_state_23_observation_30]")
+        raise ValueError("Expected UUID7[_type_number]+ identifier, EXAMPLES: [01a242d6-d651-71e5-926b-b48655ae1e26_state_23, 01a242d6-d651-71e5-926b-b48655ae1e26_state_23_observation_30]")
     return value
 
 
