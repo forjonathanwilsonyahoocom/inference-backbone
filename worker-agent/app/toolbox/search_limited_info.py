@@ -2,13 +2,8 @@ import os
 import requests
 import json
 from typing import List, Dict, Any
-
 from langchain.tools import tool
-from typing import List, Dict, Optional
-from agent.models import Iteration
 from contracts.inference_contracts.worker_agent_request import AgentRequestInfoLimiter
-import json
-
 
 class SearchLimitedInfoWrapper:
     """
@@ -20,7 +15,7 @@ class SearchLimitedInfoWrapper:
         
     def get_search_limited_info(self):
         @tool
-        def search_limited_info(about: str, query: str, limit: int,  execution_id_filter: str, source_type_filter: Optional[str], instance_number_filter: Optional[int], info_type_filter: Optional[str] ) -> str:
+        def search_limited_info(about: str, query: str, limit: int,  execution_id_filter: Optional[str], source_type_filter: Optional[str], instance_number_filter: Optional[int], info_type_filter: Optional[str] ) -> str:
             """
 Search knowledge base for tool result fragments supporting proposed relationships
 
@@ -32,7 +27,7 @@ query : str
     The search query string.
 limit : int
     Maximum number of chunks to return.
-execution_id_filter : str
+execution_id_filter : Optional[str]
     filter for chunk source (uuid7)
 source_type_filter :  Optional[str]
     optional result set filter, discover options from unfiltered calls
@@ -66,10 +61,10 @@ def search_limited_info_function(config: AgentRequestInfoLimiter, about: str, qu
     ----------
     config: AgentRequestInfoLimiter
         filters visibility in the form: 
-            whitelist = {<execution_id> : { <allowed source type> : [<allowed_info_types>],
-                                            <allowed source type> : [<allowed_info_types>],
+            whitelist = {<execution_id> : { <allowed info type> : [<allowed source types>],
+                                            <allowed info type> : [<allowed source types>],
                                                 ...}}
-            execution ids are required, empty dict or list means allow all
+            empty dict or list means allow all
     Returns
     -------
     str
@@ -80,36 +75,58 @@ def search_limited_info_function(config: AgentRequestInfoLimiter, about: str, qu
         "limit": limit,
     }
     
-    execution_id_filter = execution_id_filter.strip()
+    #-----------execution id filtering
+    execution_id_filter = execution_id_filter.strip() if execution_id_filter is not None else None
     
-    if execution_id_filter not in config.whitelist:
+    if execution_id_filter and execution_id_filter not in config.whitelist:
         raise ValueError(f"execution_id_filter must be one of {list(config.whitelist.keys())}")
-        
-    payload["execution_id"] = execution_id_filter
-    
-    source_type_whitelist = config.whitelist.get(execution_id_filter, {})
+    else:
+        if execution_id_filter:
+            execution_id_filter = [execution_id_filter]
+        elif config.whitelist:
+            execution_id_filter = list(config.whitelist.keys())
+            
+    if execution_id_filter:
+        payload["execution_id"] = execution_id_filter
 
-    source_type_filter = (
-        source_type_filter.strip() if source_type_filter is not None else None
-    )
+    #------------info type filtering
     info_type_filter = (
         info_type_filter.strip() if info_type_filter is not None else None
     )
-
-    if source_type_whitelist and source_type_filter not in source_type_whitelist:
-        raise ValueError(f"source_type_filter must be one of {list(source_type_whitelist.keys())}")
-        
-    if source_type_filter:
-        payload["source_type"] = source_type_filter
-
-    info_type_whitelist = source_type_whitelist.get(source_type_filter, [])
     
-    if info_type_whitelist and info_type_filter not in info_type_whitelist:
-        raise ValueError(f"info_type_filter must be one of {info_type_whitelist}")
+    info_type_whitelist= config.whitelist.get(execution_id_filter, {})
+    
+    if info_type_whitelist and info_type_filter and info_type_filter not in info_type_whitelist:
+        raise ValueError(f"info_type_filter must be '' OR None OR one of {info_type_whitelist}")
+    else:
+        if info_type_filter:
+            info_type_filter = [info_type_filter]
+        elif info_type_whitelist:
+            info_type_filter = list(info_type_whitelist.keys())
+            
 
     if info_type_filter:
         payload["info_type"] = info_type_filter
 
+    #-----------source type filtering
+    source_type_filter = (
+        source_type_filter.strip() if source_type_filter is not None else None
+    )
+
+    source_type_whitelist  = info_type_whitelist.get(source_type_filter, [])
+    
+    if source_type_whitelist and source_type_filter and source_type_filter not in source_type_whitelist:
+        raise ValueError(f"source_type_filter must be '' OR None OR one of {list(source_type_whitelist.keys())}")
+    else:
+        if source_type_filter:
+            source_type_filter = [source_type_filter]
+        elif source_type_whitelist:
+            source_type_filter = source_type_whitelist
+        
+    if source_type_filter:
+        payload["source_type"] = source_type_filter
+        
+    #-----------instance number filtering
     if instance_number_filter is not None and instance_number_filter > 0:
         payload["instance_number"] = instance_number_filter
         
@@ -151,7 +168,8 @@ def compress_search_limited_info(result: Any, limit: int) -> str:
         try:
             compressed_hit = hit
             compressed_line = hit["content"]
-            if not hit["info_type"] == "propose_relationship" and len(compressed_line) > allowed_per:
+            if not hit["source_type"] == "propose_relationship" and len(compressed_line) > allowed_per:
+                #note that propose_relationship will always remain uncompressed, in original form
                 compressed_line = compressed_line[:allowed_per] + f"...[truncated {len(compressed_line) - allowed_per} chars]"
             compressed_hit["content"] = compressed_line
             return_list.append(compressed_hit)

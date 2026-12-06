@@ -35,18 +35,18 @@ class AgentRequestInfoLimiter(BaseModel):
     | Whitelist value | Meaning |
     |---|---|
     | Execution absent | Forbidden |
-    | Execution present, empty dict | All source types permitted |
-    | Source type absent | Forbidden |
-    | Source type present, empty list | All info types permitted |
-    | Info type absent from nonempty list | Forbidden |
+    | Execution present, empty dict | All info types permitted |
+    | Info type absent | Forbidden |
+    | Source type present, empty list | All source types permitted |
+    | Source type absent from nonempty list | Forbidden |
     """
     whitelist: Dict[str, Dict[str, List[str]]] 
     #info search whitelist
     #    filters visibility in the form: 
-    #        whitelist = {<execution_id> : { <allowed source type> : [<allowed_info_types>],
-    #                                        <allowed source type> : [<allowed_info_types>],
+    #        whitelist = {<execution_id> : { <allowed info type> : [<allowed source types>],
+    #                                        <allowed info type> : [<allowed source types>],
     #                                            ...}}
-    #        execution ids are required, empty dict or list means allow all
+    #        empty dict or list means allow all
     edge_source_execution_id: str
     #when creating edges, agent can only create edges:
     #   starting from artifacts in this execution

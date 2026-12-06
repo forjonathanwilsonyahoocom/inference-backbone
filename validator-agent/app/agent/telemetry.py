@@ -173,8 +173,8 @@ async def fetch_closest_evidence(to_claims: list[Claim], execution_id: str) -> L
             payload = {
               "query": claim.content,
               "limit" : 20,
-              "info_type" : "Evidence",
-              "execution_id" : execution_id,
+              "info_type" : ["Evidence"],
+              "execution_id" : [execution_id],
             }
             file_resp = await client.post(f"{base_url}/search/info",
                                           data=json.dumps(payload).encode("utf8"),

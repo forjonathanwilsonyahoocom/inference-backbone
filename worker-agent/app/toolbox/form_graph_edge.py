@@ -119,7 +119,7 @@ def form_graph_edge_function(config: AgentRequest, limiter: AgentRequestInfoLimi
         weight=weight,
         confidence=confidence,
         execution_id = config.execution_id,
-        model_name=config.model,
+        model_name=config.worker_model,
         observed_at=now,
         retrieved_at=now,
     )

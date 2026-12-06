@@ -71,9 +71,9 @@ def search_history_function(about: str, query: str, limit: int, execution_id: st
         "info_type" : "Evidence",
     }
     if instance_number is not None:
-        payload["instance_number"] = instance_number
+        payload["instance_number"] = [instance_number]
     if execution_id:
-        payload["execution_id"] = execution_id
+        payload["execution_id"] = [execution_id]
     try:
         resp = requests.post("http://backbone-api:8000/search/info", json=payload, timeout=10)
         resp.raise_for_status()
