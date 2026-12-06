@@ -22,10 +22,10 @@ def build_where_filter(payload: SearchRequest) -> Optional[List[Filter]]:
                 ])
             )
 
-    add_in("execution_id", payload.execution_ids)
-    add_in("info_type", payload.info_types)
-    add_in("source_type", payload.source_types)
-    add_in("instance_number", payload.instance_numbers)
+    add_in("execution_id", payload.execution_id)
+    add_in("info_type", payload.info_type)
+    add_in("source_type", payload.source_type)
+    add_in("instance_number", payload.instance_number)
 
     return Filter.all_of(filters) if filters else None
     
