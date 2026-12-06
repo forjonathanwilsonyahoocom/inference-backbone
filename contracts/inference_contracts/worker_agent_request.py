@@ -52,3 +52,6 @@ class AgentRequestInfoLimiter(BaseModel):
     #   starting from artifacts in this execution
     #   ending on artifacts from whitelist executions
     
+class AgentRequestExtended(BaseModel):
+    agent_request: AgentRequest
+    agent_request_info_limiter: AgentRequestInfoLimiter
