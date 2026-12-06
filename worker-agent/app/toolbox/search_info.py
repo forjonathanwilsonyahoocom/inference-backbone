@@ -4,13 +4,10 @@ import json
 
 from langchain.tools import tool
 from typing import List, Optional, Any
-from contracts.inference_contracts.worker_agent_request import AgentRequest
 import json
 
-
-
 @tool
-def search_info(about: str, query: str, limit: int,  execution_id_filter: Optional[str], source_type_filter: Optional[str], instance_number_filter: Optional[int], info_type_filter: Optional[str] ) -> str:
+def search_info(about: str, query: str, limit: int,  execution_id_filter: Optional[str] = None, source_type_filter: Optional[str] = None, instance_number_filter: Optional[int] = None, info_type_filter: Optional[str] = None) -> str:
     """
 Search knowledge base for tool result fragments to propose linkages to
 
@@ -22,6 +19,12 @@ query : str
     The search query string.
 limit : int
     Maximum number of chunks to return.
+execution_id_filter : Optional[str]
+    optional filter for chunk source (uuid7)
+source_type_filter :  Optional[str]
+    optional result set filter, discover options from unfiltered calls
+instance_number_filter : int
+    optional filter for chunk source
 info_type_filter : Optional[str]
     optional filter for chunk source, type filters available:
     {"FinalAnswer",
@@ -30,13 +33,7 @@ info_type_filter : Optional[str]
       AgentStateDelta,
      "Claim",
      "Evidence",
-     "Episode"},
-source_type_filter :  Optional[str]
-    optional result set filter, discover options from unfiltered calls
-execution_id_filter : Optional[str]
-    optional filter for chunk source (uuid7)
-instance_number_filter : int
-    optional filter for chunk source
+     "Episode"}
 
 Returns
 -------

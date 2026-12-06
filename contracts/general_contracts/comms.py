@@ -16,3 +16,8 @@ class WebFetchRequest(BaseModel):
     url: str
 
 
+class SearchGraphRequest(BaseModel):
+    query_name: str
+    limit: int = 8
+    seed_ids: List[str]
+

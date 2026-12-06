@@ -1,4 +1,4 @@
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Dict
 from pydantic import BaseModel
 
 # ---------------------------------------------------------------------------
@@ -27,3 +27,15 @@ class AgentRequest(BaseModel):
     distillation_delta_model: Optional[str] = None
     verbose: Optional[bool] = None
 
+
+class AgentRequestInfoLimiter(BaseModel):
+    whitelist: Dict[str, Dict[str, List[str]]] 
+    #info search whitelist
+    #    filters visibility in the form: 
+    #        whitelist = {<execution_id> : { <allowed source type> : [<allowed_info_types>],
+    #                                        <allowed source type> : [<allowed_info_types>],
+    #                                            ...}}
+    #        execution ids are required, empty dict or list means allow all
+    edge_source_execution_id: str
+    #when creating edges, agent can only create edges starting from artifacts in this execution
+    
