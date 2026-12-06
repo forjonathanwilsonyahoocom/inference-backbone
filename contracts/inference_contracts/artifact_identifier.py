@@ -2,7 +2,7 @@ import re
 
 from typing import Annotated, Literal
 from pydantic import AfterValidator
-
+from pydantic_core import core_schema
 from enum import Enum
 
 """
@@ -45,9 +45,24 @@ class ArtifactId(str):
 
         return super().__new__(cls, value)
 
+    @classmethod
+    def __get_pydantic_core_schema__(cls, source_type, handler):
+        return core_schema.no_info_after_validator_function(
+            cls,
+            core_schema.str_schema()
+        )
+
     @property
     def execution_id(self) -> str:
         return self.split("_")[0]
+
+    @property
+    def components(self) -> list[tuple[str, int]]:
+        parts = self.split("_")
+        return [
+            (parts[i], int(parts[i + 1]))
+            for i in range(1, len(parts), 2)
+        ]
 
     @property
     def type_1(self) -> str:
@@ -74,19 +89,21 @@ class ArtifactIdPart(str, Enum):
     TYPE_2 = 3
 
 def get_artifact_id_part(id: ArtifactId, part: ArtifactIdPart) -> str:
-    try:
-        return id.split("_")[int(part.value)]
-    except Exception as e:
-        print(f"{e} get_artifact_id_part {part.value} unexpected id form {id}")
-        return None
+    if part == ArtifactIdPart.EXECUTION_ID:
+        return id.execution_id
+    elif part == ArtifactIdPart.TYPE_1:
+        return id.type_1
+    elif part == ArtifactIdPart.TYPE_2:
+        return id.type_2
+    else:
+        raise ValueError(f"get_artifact_id_part {part} unexpected id form {id}")    
 
 def get_artifact_id_number(id: ArtifactId, part: ArtifactIdPart) -> str:
-    try:
-        parts = id.split("_")
-        if part == ArtifactIdPart.EXECUTION_ID:
-            return parts[int(part.value)]
-            
-        return parts[int(part.value)+1]
-    except Exception as e:
-        print(f"{e} get_artifact_id_number {part} unexpected id form {id}")
-        return None
+    if part == ArtifactIdPart.EXECUTION_ID:
+        return id.execution_id
+    elif part == ArtifactIdPart.TYPE_1:
+        return id.number_1
+    elif part == ArtifactIdPart.TYPE_2:
+        return id.number_2
+    else:
+        raise ValueError(f"get_artifact_id_number {part} unexpected id form {id}")    
