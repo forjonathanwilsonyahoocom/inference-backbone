@@ -90,7 +90,7 @@ def search_history_function(about: str, query: str, limit: int, execution_id: st
         
         return json.dumps(filtered, ensure_ascii=False, indent=2)
     except Exception as e:
-        return json.dumps([{"error": str(e)}], ensure_ascii=False, indent=2)
+        raise ValueError(f"search history failed {e}") from e
         
 
 def compress_search_history(result: Any, limit: int) -> str:

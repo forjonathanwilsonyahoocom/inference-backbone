@@ -70,7 +70,7 @@ str
         
         return json.dumps(filtered, ensure_ascii=False, indent=2)
     except Exception as e:
-        return json.dumps([{"error": str(e)}], ensure_ascii=False, indent=2)
+        raise ValueError(f"search info failed {e}") from e
         
 
 def compress_search_info(result: Any, limit: int) -> str:

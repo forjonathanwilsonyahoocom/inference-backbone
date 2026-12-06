@@ -1,0 +1,146 @@
+import os
+import requests
+import json
+from typing import List, Dict, Any
+
+from langchain.tools import tool
+from typing import List, Dict, Optional
+from agent.models import Iteration
+from contracts.inference_contracts.worker_agent_request import AgentRequestInfoLimiter
+import json
+
+
+class FormGraphEdgeWrapper:
+    """
+    * holds the config AgentRequestInfoLimiter
+    * provides @tool curry interface from signature shown to llm to what function requires 
+    """
+    def __init__(self, config: AgentRequestInfoLimiter):
+        self.config: AgentRequestInfoLimiter = config
+        
+    def get_form_graph_edge(self):
+        @tool
+        def form_graph_edge(about: str, source_info_id: str, target_info_id: str) -> str:
+    """
+Create Edge in Knowledge graph
+
+Parameters
+----------
+about : str
+    A short description of what the call is about, hint for summarization and retrieval.
+source_info_id : str
+    The search query string.
+target_info_id : int
+    Maximum number of chunks to return
+
+Returns
+-------
+str
+    JSON‑encoded representation of edge
+    
+"""
+            return form_graph_edge_function(self.config, about, query, limit,  execution_id_filter, source_type_filter, instance_number_filter, info_type_filter) 
+        return form_graph_edge
+                
+
+def form_graph_edge_function(config: AgentRequestInfoLimiter, about: str, query: str, limit: int,  execution_id_filter: str, source_type_filter: Optional[str] = None, instance_number_filter: Optional[int] = None, info_type_filter: Optional[str] = None) -> str:
+    """Internal helper for :func:`FormGraphEdgeWrapper.get_form_graph_edge`.
+
+    Parameters
+    ----------
+    config: AgentRequestInfoLimiter
+        filters visibility in the form: 
+            whitelist = {<execution_id> : { <allowed source type> : [<allowed_info_types>],
+                                            <allowed source type> : [<allowed_info_types>],
+                                                ...}}
+            execution ids are required, empty dict or list means allow all
+    Returns
+    -------
+    str
+        JSON‑encoded list of ranked evidence chunks.
+    """
+    payload = {
+        "query": query,
+        "limit": limit,
+    }
+    
+    execution_id_filter = execution_id_filter.strip()
+    
+    if execution_id_filter not in config.whitelist:
+        raise ValueError(f"execution_id_filter must be one of {list(config.whitelist.keys())}")
+        
+    payload["execution_id"] = execution_id_filter
+    
+    source_type_whitelist = config.whitelist.get(execution_id_filter, {})
+
+    source_type_filter = (
+        source_type_filter.strip() if source_type_filter is not None else None
+    )
+    info_type_filter = (
+        info_type_filter.strip() if info_type_filter is not None else None
+    )
+
+    if source_type_whitelist and source_type_filter not in source_type_whitelist:
+        raise ValueError(f"source_type_filter must be one of {list(source_type_whitelist.keys())}")
+        
+    if source_type_filter:
+        payload["source_type"] = source_type_filter
+
+    info_type_whitelist = source_type_whitelist.get(source_type_filter, [])
+    
+    if info_type_whitelist and info_type_filter not in info_type_whitelist:
+        raise ValueError(f"info_type_filter must be one of {info_type_whitelist}")
+
+    if info_type_filter:
+        payload["info_type"] = info_type_filter
+
+    if instance_number_filter is not None and instance_number_filter > 0:
+        payload["instance_number"] = instance_number_filter
+        
+    try:
+        resp = requests.post("http://backbone-api:8000/search/info", json=payload, timeout=10)
+        resp.raise_for_status()
+        
+        filtered = []
+        for hit in resp.json():
+            compressed_hit = {"id": hit["properties"]["item_id"],
+                              "source_type": hit["properties"]["source_type"],
+                              "info_type": hit["properties"]["info_type"],
+                              "content": hit["properties"]["content"],
+                              "distance": hit["distance"],
+                             }
+            filtered.append(compressed_hit)
+        
+        
+        return json.dumps(filtered, ensure_ascii=False, indent=2)
+    except Exception as e:
+        return json.dumps([{"error": str(e)}], ensure_ascii=False, indent=2)
+        
+
+def compress_form_graph_edge(result: Any, limit: int) -> str:
+    """Return compressed evidence chunks."""
+    try:
+        parsed = json.loads(result)
+    except Exception as e:
+        print(f"failed to with {e} while parsing json {result} ")
+        return result
+    if not isinstance(parsed, list):
+        print(f"compress_search_evidence fails on {result}")
+        return result
+    if len(parsed) == 0:
+        return str(result)
+    allowed_per = limit // len(parsed)
+    return_list = []
+    for hit in parsed:
+        try:
+            compressed_hit = hit
+            compressed_line = hit["content"]
+            if not hit["info_type"] == "propose_relationship" and len(compressed_line) > allowed_per:
+                compressed_line = compressed_line[:allowed_per] + f"...[truncated {len(compressed_line) - allowed_per} chars]"
+            compressed_hit["content"] = compressed_line
+            return_list.append(compressed_hit)
+        except Exception as e:
+            print(e)
+            print(hit)
+            return result
+    return json.dumps(return_list, ensure_ascii=False, indent=2)

@@ -130,7 +130,7 @@ def search_limited_info_function(config: AgentRequestInfoLimiter, about: str, qu
         
         return json.dumps(filtered, ensure_ascii=False, indent=2)
     except Exception as e:
-        return json.dumps([{"error": str(e)}], ensure_ascii=False, indent=2)
+        raise ValueError(f"search limited history failed {e}") from e
         
 
 def compress_search_limited_info(result: Any, limit: int) -> str:

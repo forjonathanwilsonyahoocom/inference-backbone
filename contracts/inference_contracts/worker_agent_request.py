@@ -2,7 +2,7 @@ from typing import Optional, List, Tuple, Dict
 from pydantic import BaseModel
 
 # ---------------------------------------------------------------------------
-# 1) Scaffold – full shape, but only request & base_url are required
+# 1) Scaffold – full shape, but only request, base_url and mode are required
 #    Every other field is Optional (defaults to None)
 # ---------------------------------------------------------------------------
 class AgentRequest(BaseModel):
@@ -29,6 +29,17 @@ class AgentRequest(BaseModel):
 
 
 class AgentRequestInfoLimiter(BaseModel):
+    """
+    Defines the information visibility and edge creation
+    permissions for an adjudicatrix agent execution.
+    | Whitelist value | Meaning |
+    |---|---|
+    | Execution absent | Forbidden |
+    | Execution present, empty dict | All source types permitted |
+    | Source type absent | Forbidden |
+    | Source type present, empty list | All info types permitted |
+    | Info type absent from nonempty list | Forbidden |
+    """
     whitelist: Dict[str, Dict[str, List[str]]] 
     #info search whitelist
     #    filters visibility in the form: 
@@ -37,5 +48,7 @@ class AgentRequestInfoLimiter(BaseModel):
     #                                            ...}}
     #        execution ids are required, empty dict or list means allow all
     edge_source_execution_id: str
-    #when creating edges, agent can only create edges starting from artifacts in this execution
+    #when creating edges, agent can only create edges:
+    #   starting from artifacts in this execution
+    #   ending on artifacts from whitelist executions
     
