@@ -8,7 +8,7 @@ from contracts.inference_contracts.claim import Claim
 from contracts.inference_contracts.info import InfoContainer, InfoNode
 from contracts.inference_contracts.info import InfoEdge
 
-from contracts.inference_contracts.artifact_identifier import get_artifact_id_number, ArtifactIdPart
+from contracts.inference_contracts.artifact_identifier import ArtifactId 
 
 from contracts.general_contracts.text_analysis import ReportForEpisodeExtraction
 
@@ -18,7 +18,7 @@ from contracts.inference_contracts.episode import Episode
 
 async def build_evidence_text(e: dict) -> str:
     try:
-        iteration = get_artifact_id_number(e.get('evidence_id'), ArtifactIdPart.TYPE_1)
+        iteration = ArtifactId(e.get('evidence_id')).number_1
         tool = e.get('evidence_type', 'Nothing') #this will be the name of the tool called
         result = str(e.get('content', 'None' )) #this is the result of the tool call
         metadata = str(e.get('metadata')) #includes args to tool

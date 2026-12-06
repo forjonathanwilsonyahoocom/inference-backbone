@@ -28,6 +28,7 @@ _ARTIFACT_ID_PATTERN = re.compile(
 
 VALIDATION_ERROR_MESSAGE = "Expected UUID7[_type_number]+ identifier, EXAMPLES: [01a242d6-d651-71e5-926b-b48655ae1e26_state_23, 01a242d6-d651-71e5-926b-b48655ae1e26_state_23_observation_30]"
 
+
 def validate_artifact_id(value: str) -> str:
     if not _ARTIFACT_ID_PATTERN.fullmatch(value):
         raise ValueError(VALIDATION_ERROR_MESSAGE)
@@ -83,27 +84,3 @@ class ArtifactId(str):
         return int(parts[4]) if len(parts) > 4 else None
 
 
-class ArtifactIdPart(str, Enum):
-    EXECUTION_ID = 0
-    TYPE_1 = 1
-    TYPE_2 = 3
-
-def get_artifact_id_part(id: ArtifactId, part: ArtifactIdPart) -> str:
-    if part == ArtifactIdPart.EXECUTION_ID:
-        return id.execution_id
-    elif part == ArtifactIdPart.TYPE_1:
-        return id.type_1
-    elif part == ArtifactIdPart.TYPE_2:
-        return id.type_2
-    else:
-        raise ValueError(f"get_artifact_id_part {part} unexpected id form {id}")    
-
-def get_artifact_id_number(id: ArtifactId, part: ArtifactIdPart) -> str:
-    if part == ArtifactIdPart.EXECUTION_ID:
-        return id.execution_id
-    elif part == ArtifactIdPart.TYPE_1:
-        return id.number_1
-    elif part == ArtifactIdPart.TYPE_2:
-        return id.number_2
-    else:
-        raise ValueError(f"get_artifact_id_number {part} unexpected id form {id}")    

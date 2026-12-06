@@ -1,5 +1,5 @@
 from typing import List, Dict, Tuple
-from contracts.inference_contracts.artifact_identifier import get_artifact_id_number, ArtifactIdPart
+from contracts.inference_contracts.artifact_identifier import  ArtifactId
 import re
 
 def sort_by_type_1_id(s: str) -> Tuple[int, ...]:
@@ -29,13 +29,16 @@ def sort_by_type_1_id(s: str) -> Tuple[int, ...]:
     """
     if '~' in s:
         first, edge_type ,second, edge_id = s.split('~')
+        source_id = ArtifactId(first)
+        target_id = ArtifactId(second)
 
-        n1 = (int(get_artifact_id_number(first, ArtifactIdPart.TYPE_1)),)
-        n2 = (int(get_artifact_id_number(second, ArtifactIdPart.TYPE_1)),)
+        n1 = (source_id.number_1, )
+        n2 = (target_id.number_1, )
         # Combine into a tuple that sorts by first then second
         return n1 + n2
     else:
-        return (int(get_artifact_id_number(s, ArtifactIdPart.TYPE_1)))
+        solo = ArtifactId(s)
+        return solo.number_1
 
 def sort_identifiers(strings: List[str]) -> List[str]:
     """

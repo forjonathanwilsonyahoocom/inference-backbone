@@ -91,7 +91,7 @@ def test_full_trace_returns_files_in_artifact_order(setup_test_data):
     lexicographically.  "_10" sorts before "_2" as a plain string, so the
     sorted output must not be the identity permutation."""
     base_id = "01a242d6-d651-71e5-926b-b48655ae1e26"
-    create_dummy_file(setup_test_data, "evidence", f"{base_id}_evidence_01", '{}')
+    create_dummy_file(setup_test_data, "evidence", f"{base_id}_evidence_1", '{}')
     create_dummy_file(setup_test_data, "evidence", f"{base_id}_evidence_10", '{}')
     create_dummy_file(setup_test_data, "evidence", f"{base_id}_evidence_2", '{}')
 
@@ -99,7 +99,7 @@ def test_full_trace_returns_files_in_artifact_order(setup_test_data):
     assert response.status_code == 200
     evidence = response.json()["nodes"]["evidence"]
     assert evidence == [
-        f"{base_id}_evidence_01",
+        f"{base_id}_evidence_1",
         f"{base_id}_evidence_2",
         f"{base_id}_evidence_10",
     ], f"evidence list returned out of artifact order: {evidence}"
@@ -108,10 +108,23 @@ def test_full_trace_returns_files_in_artifact_order(setup_test_data):
 def test_full_trace_returns_unknown_doc_type_error(setup_test_data):
     """A doc_type with no stored files must be absent from the response."""
     base_id = "01a242d6-d651-71e5-926b-b48655ae1e26"
-    create_dummy_file(setup_test_data, "evidence", f"{base_id}_evidence_01", '{}')
+    create_dummy_file(setup_test_data, "evidence", f"{base_id}_evidence_1", '{}')
 
     response = client.get(f"/full_trace/{base_id}")
     assert response.status_code == 200
     assert "evidence" in response.json()["nodes"]
     assert "claim" not in response.json()["nodes"]
+
+def test_that_malfomed_id_throws(setup_test_data):
+    """A doc_type with no stored files must be absent from the response."""
+    base_id = "01a242d6-d651-71e5-926b-b48655ae1e26"
+    create_dummy_file(setup_test_data, "evidence", f"{base_id}_evidence_01", '{}')
+
+    crashed = False
+    try:
+        response = client.get(f"/full_trace/{base_id}")
+    except Exception as e:
+        crashed = True
+    
+    assert crashed
 

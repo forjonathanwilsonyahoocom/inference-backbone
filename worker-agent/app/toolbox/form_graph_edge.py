@@ -9,21 +9,14 @@ from datetime import datetime, UTC
 from agent.models import Iteration
 from contracts.inference_contracts.worker_agent_request import AgentRequestInfoLimiter, AgentRequest
 from contracts.inference_contracts.info import EdgeType, InfoEdge
-from contracts.inference_contracts.artifact_identifier import (
-    ArtifactId, 
-    ArtifactIdPart, 
-    get_artifact_id_part,
-    get_artifact_id_number,
-    VALIDATION_ERROR_MESSAGE
-    )
+from contracts.inference_contracts.artifact_identifier import ArtifactId
 import json
 
 
 
 accepted_edges = get_args(EdgeType)
 
-FGE_DOCSTRING = f"""
-Create Edge in Knowledge graph
+FGE_DOCSTRING = f"""Create Edge in Knowledge graph
 
 Parameters
 ----------
@@ -93,60 +86,36 @@ def form_graph_edge_function(config: AgentRequest, limiter: AgentRequestInfoLimi
     
     source_id = ArtifactId(source_info_id)
         
-    try:
-        source_execution_id = get_artifact_id_part(source_info_id, ArtifactIdPart.EXECUTION_ID)
-    except ValueError as e:
-        raise ValueError(f"source_execution_id parse failure {e}") from e
-
-    if not source_execution_id == limiter.edge_source_execution_id:
+  
+    if not source_id.execution_id == limiter.edge_source_execution_id:
          raise ValueError(f"source_info_id must be from execution {limiter.edge_source_execution_id}")
 
-    try:
-        target_execution_id = get_artifact_id_part(target_info_id, ArtifactIdPart.EXECUTION_ID)
-    except ValueError as e:
-        raise ValueError(f"target_execution_id parse failure {e}") from e
-        
-    if not target_execution_id in limiter.whitelist:
+
+    target_id = ArtifactId(target_info_id)
+       
+    if not target_id.execution_id in limiter.whitelist:
          raise ValueError(f"target_info_id must be from a whitelisted execution {list(limiter.whitelist.keys())}")
 
-    source_type_1 = get_artifact_id_part(source_info_id, ArtifactIdPart.TYPE_1)
-    source_type_2 = get_artifact_id_part(source_info_id, ArtifactIdPart.TYPE_2)
-    
-    source_type = ""
-    if source_type_1:
-        source_type = source_type_1
-    else:
-        raise ValueError(VALIDATION_ERROR_MESSAGE)
+    source_type = source_id.type_1
         
-    if source_type_2:
-        if source_type_1 == source_type_2:
-            raise ValueError(f"source_info_id is invalid, {source_info_id} did not come from history")
-        source_type = f"{source_type_1}_{source_type_2}"
+    if source_id.type_2:
+       source_type = f"{source_id.type_1}_{source_id.type_2}"
     
-    
-    target_type_1 = get_artifact_id_part(target_info_id, ArtifactIdPart.TYPE_1)
-    target_type_2 = get_artifact_id_part(target_info_id, ArtifactIdPart.TYPE_2)
-        
-    target_type = ""
-    if target_type_1:
-        target_type = target_type_1
-    else:
-        raise ValueError(VALIDATION_ERROR_MESSAGE)
-        
-    if target_type_2:
-        if target_type_1 == target_type_2:
-            raise ValueError(f"target_info_id is invalid, {target_info_id} did not come from history")
-        target_type = f"{target_type_1}_{target_type_2}"
+      
+    target_type = target_id.type_1
+
+    if target_id.type_2:
+        target_type = f"{target_id.type_1}_{target_id.type_2}"
     
     now = datetime.now(UTC).isoformat()
     payload = InfoEdge(
         id = str(uuid7()),
-        source_id=source_info_id,
+        source_id=source_id,
         source_type = source_type,
-        target_id=target_info_id,
+        target_id=target_id,
         target_type = target_type,
         type=relationship_type,
-        context="adjudicatrix run",
+        context="adjudicator run",
         weight=weight,
         confidence=confidence,
         execution_id = config.execution_id,

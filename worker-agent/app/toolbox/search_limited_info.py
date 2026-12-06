@@ -21,7 +21,7 @@ class SearchLimitedInfoWrapper:
     def get_search_limited_info(self):
         @tool
         def search_limited_info(about: str, query: str, limit: int,  execution_id_filter: str, source_type_filter: Optional[str], instance_number_filter: Optional[int], info_type_filter: Optional[str] ) -> str:
-    """
+            """
 Search knowledge base for tool result fragments supporting proposed relationships
 
 Parameters

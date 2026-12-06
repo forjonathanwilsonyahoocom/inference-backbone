@@ -2,6 +2,7 @@ import pytest
 from ..apply_delta import apply_delta_to_aggregate, _find_extended_item_by_id
 from contracts.inference_contracts.agent_state_delta import ElementDelta, DeltaAction, DistillationDelta
 from observability.metrics import MetricsWrapper
+from contracts.inference_contracts.artifact_identifier import ArtifactId
 from contracts.inference_contracts.agent_state_extended import ExtendedAgentState, ExtendedAgentStateItem
 from pprint import pprint
 from typing import Any
@@ -12,13 +13,13 @@ class MockT(BaseModel):
     value: Any
 
 def create_item(item_id: str, contains: MockT, deltas: list = None) -> ExtendedAgentStateItem:
-    return ExtendedAgentStateItem(id=item_id, contains=contains, deltas=deltas or [])
+    return ExtendedAgentStateItem(id=ArtifactId(item_id), contains=contains, deltas=deltas or [])
 
 def create_state(state_parts: dict) -> ExtendedAgentState:
     return ExtendedAgentState(state_parts=state_parts)
 
 def create_delta(prior_id: str, latest_id: str, action: DeltaAction, text: str = None) -> ElementDelta:
-    return ElementDelta(prior_id=prior_id, latest_id=latest_id, text=text, confidence=0.9, action=action)
+    return ElementDelta(prior_id=ArtifactId(prior_id), latest_id=ArtifactId(latest_id), text=text, confidence=0.9, action=action)
 
 @pytest.fixture
 def metrics():
@@ -217,13 +218,13 @@ def test_apply_delta_multiple_deltas_same_item(metrics):
 def test_find_item_by_id_success(metrics):
     item = create_item("01a242d6-d651-71e5-926b-b48655ae1e26_state_1_observation_1", MockT(value="x"))
     agg = create_state({"observations": [item]})
-    found = _find_extended_item_by_id(agg, "01a242d6-d651-71e5-926b-b48655ae1e26_state_1_observation_1")
+    found = _find_extended_item_by_id(agg, ArtifactId("01a242d6-d651-71e5-926b-b48655ae1e26_state_1_observation_1"))
     assert found is not None
     assert found.id == "01a242d6-d651-71e5-926b-b48655ae1e26_state_1_observation_1"
 
 
 def test_find_item_by_id_not_found(metrics):
     agg = create_state({"observations": []})
-    found = _find_extended_item_by_id(agg, "01a242d6-d651-71e5-926b-b48655ae1e26_state_1_observation_1")
+    found = _find_extended_item_by_id(agg, ArtifactId("01a242d6-d651-71e5-926b-b48655ae1e26_state_1_observation_1"))
     assert found is None
 
