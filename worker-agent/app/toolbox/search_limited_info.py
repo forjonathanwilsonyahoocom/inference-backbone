@@ -83,74 +83,30 @@ def search_limited_info_function(config: AgentRequestInfoLimiter,
         JSON‑encoded list of ranked evidence chunks.
     """
 
-    
-    #-----------execution id filtering
-        
-    selected_execution_id = execution_id_filter.strip() if execution_id_filter else None
-
-    if selected_execution_id and config.whitelist:
-        if selected_execution_id not in config.whitelist:
-            raise ValueError(f"execution_id_filter must be one of {list(config.whitelist.keys())}")
-
-    execution_ids = (
-        [selected_execution_id]
-        if selected_execution_id
-        else list(config.whitelist.keys()) if config.whitelist
-        else None
-    )
-
     result_list = []
     
-    for selected_execution_id in (execution_ids or [None]):
+    def execute_search(
+        execution_id,
+        info_type,
+        source_types,
+    ):
         payload = {
             "query": query,
             "limit": limit,
         }
-    
-        if selected_execution_id:
-            payload["execution_id"] = [selected_execution_id]
 
-        #------------info type filtering
-        info_type_filter = info_type_filter.strip() if info_type_filter is not None else None
-            
-        info_type_whitelist= config.whitelist.get(selected_execution_id, {})
-        
-        if info_type_whitelist and info_type_filter and info_type_filter not in info_type_whitelist:
-            raise ValueError(f"info_type_filter must be '' OR None OR one of {list(info_type_whitelist.keys())}")
-        
-        info_types = (
-             [info_type_filter]
-             if info_type_filter
-             else list(info_type_whitelist.keys()) if info_type_whitelist
-             else None
-        )
- 
-        if info_types:
-            payload["info_type"] = info_types
+        if execution_id:
+            payload["execution_id"] = [execution_id]
 
-        #-----------source type filtering
-        
-        source_type_whitelist= info_type_whitelist.get(info_type_filter, [])
-        
-        source_type_filter = source_type_filter.strip() if source_type_filter is not None else None
+        if info_type:
+            payload["info_type"] = [info_type]
 
-        if source_type_whitelist and source_type_filter and source_type_filter not in source_type_whitelist:
-            raise ValueError(f"source_type_filter must be '' OR None OR one of {source_type_whitelist}")
-        
-        source_types = (
-             [source_type_filter]
-             if source_type_filter
-             else source_type_whitelist if source_type_whitelist
-             else None
-        )
-            
         if source_types:
             payload["source_type"] = source_types
-            
-        #-----------instance number filtering
-        if instance_number_filter is not None and instance_number_filter > 0:
+
+        if instance_number_filter is not None:
             payload["instance_number"] = [instance_number_filter]
-            
+
         try:
             resp = requests.post("http://backbone-api:8000/search/info", json=payload, timeout=10)
             resp.raise_for_status()
@@ -164,10 +120,71 @@ def search_limited_info_function(config: AgentRequestInfoLimiter,
                                  }
                 result_list.append(compressed_hit)
             
-            
         except Exception as e:
             raise ValueError(f"search limited history failed {e}") from e
             
+    #-----------filter normalization
+    selected_execution_id = execution_id_filter.strip() if execution_id_filter is not None else None
+    info_type_filter = info_type_filter.strip() if info_type_filter is not None else None
+    source_type_filter = source_type_filter.strip() if source_type_filter is not None else None
+    
+    #-----------execution id filtering
+    if selected_execution_id and config.whitelist:
+        if selected_execution_id not in config.whitelist:
+            raise ValueError(f"execution_id_filter must be one of {list(config.whitelist.keys())}")
+
+    execution_ids = (
+        [selected_execution_id]
+        if selected_execution_id
+        else list(config.whitelist.keys()) if config.whitelist
+        else None
+    )
+    skipped_combinations = []
+    searches_made = 0
+    for selected_execution_id in (execution_ids or [None]):
+     
+        #------------info type filtering
+        info_type_whitelist= config.whitelist.get(selected_execution_id, {})
+        
+        if info_type_whitelist and info_type_filter and info_type_filter not in info_type_whitelist:
+            raise ValueError(f"info_type_filter must be '' OR None OR one of {list(info_type_whitelist.keys())}")
+        
+        info_types = (
+             [info_type_filter]
+             if info_type_filter
+             else list(info_type_whitelist.keys()) if info_type_whitelist
+             else None
+        )
+ 
+        for selected_info_type in (info_types or [None]):
+            #-----------source type filtering
+            
+            source_type_whitelist= info_type_whitelist.get(selected_info_type, [])
+            
+            if source_type_whitelist and source_type_filter and source_type_filter not in source_type_whitelist:
+                skipped_combinations.append(
+                    (selected_execution_id, selected_info_type)
+                )
+                print(f"source_type_filter {source_type_filter} not in {selected_info_type} source whitelist {source_type_whitelist}") 
+                continue
+            
+            searches_made = searches_made + 1
+            source_types = (
+                 [source_type_filter]
+                 if source_type_filter
+                 else source_type_whitelist if source_type_whitelist
+                 else None
+            )
+            
+            execute_search(
+                selected_execution_id,
+                selected_info_type,
+                source_types,
+                )                
+                
+    if searches_made == 0 and len(skipped_combinations) > 0:
+        raise ValueError(f"requested source_type_filter {source_type_filter} was beyond limited scope")
+        
     result_list.sort(key=lambda item: item["distance"])
     
     return json.dumps(result_list[:limit], ensure_ascii=False, indent=2)
