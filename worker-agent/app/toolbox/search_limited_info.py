@@ -55,7 +55,14 @@ str
     NOTE: returned ids are in the form <execution_id>_<provenance identifiers>
     
 """
-            return search_limited_info_function(self.config, about, query, limit,  execution_id_filter, source_type_filter, instance_number_filter, info_type_filter) 
+            return search_limited_info_function(config=self.config, 
+                                                about=about, 
+                                                query=query, 
+                                                limit=limit, 
+                                                execution_id_filter=execution_id_filter, 
+                                                source_type_filter=source_type_filter,
+                                                instance_number_filter=instance_number_filter, 
+                                                info_type_filter=info_type_filter) 
         return search_limited_info
                 
 
