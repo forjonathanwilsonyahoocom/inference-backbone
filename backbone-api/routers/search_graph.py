@@ -18,7 +18,9 @@ async def search_graph(payload: Annotated[SearchGraphRequest, Doc("\n".join(["Al
 
     query, fields = get_query(payload.query_name)
     
-    results = send_sparql_query(query, fields)
+    formatted_query = query(payload.seed_ids)
+    
+    results = send_sparql_query(formatted_query, fields)
     
     return results
     
