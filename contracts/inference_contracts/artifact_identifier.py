@@ -21,18 +21,51 @@ _ARTIFACT_ID_PATTERN = re.compile(
     r"[0-9a-f]{8}-"
     r"[0-9a-f]{4}-"
     r"7[0-9a-f]{3}-"
-    r"[89abAB][0-9a-f]{3}-"
+    r"[89ab][0-9a-f]{3}-"
     r"[0-9a-f]{12}"
     r"(?:_[a-z]+_(?:0|[1-9][0-9]*))+"
 )
 
+VALIDATION_ERROR_MESSAGE = "Expected UUID7[_type_number]+ identifier, EXAMPLES: [01a242d6-d651-71e5-926b-b48655ae1e26_state_23, 01a242d6-d651-71e5-926b-b48655ae1e26_state_23_observation_30]"
+
 def validate_artifact_id(value: str) -> str:
     if not _ARTIFACT_ID_PATTERN.fullmatch(value):
-        raise ValueError("Expected UUID7[_type_number]+ identifier, EXAMPLES: [01a242d6-d651-71e5-926b-b48655ae1e26_state_23, 01a242d6-d651-71e5-926b-b48655ae1e26_state_23_observation_30]")
+        raise ValueError(VALIDATION_ERROR_MESSAGE)
     return value
 
 
-ArtifactId = Annotated[str, AfterValidator(validate_artifact_id)]
+class ArtifactId(str):
+
+    def __new__(cls, value: str):
+        if not isinstance(value, str):
+            raise TypeError("ArtifactId must be constructed from a string")
+
+        if not _ARTIFACT_ID_PATTERN.fullmatch(value):
+            raise ValueError(VALIDATION_ERROR_MESSAGE)
+
+        return super().__new__(cls, value)
+
+    @property
+    def execution_id(self) -> str:
+        return self.split("_")[0]
+
+    @property
+    def type_1(self) -> str:
+        return self.split("_")[1]
+
+    @property
+    def number_1(self) -> int:
+        return int(self.split("_")[2])
+
+    @property
+    def type_2(self) -> Optional[str]:
+        parts = self.split("_")
+        return parts[3] if len(parts) > 3 else None
+
+    @property
+    def number_2(self) -> Optional[int]:
+        parts = self.split("_")
+        return int(parts[4]) if len(parts) > 4 else None
 
 
 class ArtifactIdPart(str, Enum):
