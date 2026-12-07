@@ -42,7 +42,8 @@ async def send_sparql_query(
         f"{GRAPHDB_URL.rstrip('/')}"
     )
     
-    
+    print(query)
+    print(return_fields)
     async def _post(c: httpx.AsyncClient):
         try:
             response = await c.post(
@@ -61,7 +62,7 @@ async def send_sparql_query(
             response = await _post(c)
             
     response.raise_for_status()
-
+    print(response.json())
     bindings = response.json()["results"]["bindings"]
     return [
         {name: binding[name]["value"] for name in return_fields}
