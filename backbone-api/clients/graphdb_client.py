@@ -47,7 +47,7 @@ async def send_sparql_query(
     
     async def _post(c: httpx.AsyncClient):
         try:
-            response = await client.post(
+            response = await c.post(
                 endpoint,
                 data={"query": query},
                 headers={"Accept": "application/sparql-results+json"},
