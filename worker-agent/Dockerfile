@@ -15,7 +15,7 @@ FROM python:3.14.10-slim-trixie AS runner
 ENV PYTHONUNBUFFERED=1
 WORKDIR /app/
 
-RUN apt-get update && apt-get install -y tree && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y tree && apt-get install -y git && rm -rf /var/lib/apt/lists/*
 
 COPY --from=compiler /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
