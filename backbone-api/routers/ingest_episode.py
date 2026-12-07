@@ -5,20 +5,19 @@ from fastapi import APIRouter
 from contracts.inference_contracts.episode import Episode
 from contracts.inference_contracts.info import InfoContainer, InfoNode
 from contracts.inference_contracts.info_chunk import InfoChunk
-from contracts.inference_contracts.artifact_identifier import validate_artifact_id
+from contracts.inference_contracts.artifact_identifier import validate_artifact_id, camelcase
 from util.chunker import chunk_text
 from typing import List, Dict
 from util.embedding_provider import OllamaEmbeddingProvider
 from util.file_persistence import write_to_file
 from util.identity import context_based_id
 from clients.weaviate import get_weaviate_client, ensure_weaviate_collection
-from uuid import uuid7
 from projections.graphdb.turtle import write_object_to_graphdb
 
 ingest_episode_router = APIRouter()
 
 async def vector_store_episode_part(embedding_provider, info_chunk_collection, chunk_ids, payload: InfoContainer[Episode], section: str, i: int, section_item: str):
-    section_item_id = f"{payload.info.id}_{section}_{i}"
+    section_item_id = f"{payload.info.id}_{camelcase(section)}_{i}"
    
     raw_chunks = chunk_text(section_item)
     for idx, raw_chunk in enumerate(raw_chunks):

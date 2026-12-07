@@ -6,15 +6,20 @@ from pydantic_core import core_schema
 from enum import Enum
 
 """
+
+test_string0 = "01a242d6-d651-71e5-926b-b48655ae1e26_episode_23_significantEvents_3"
 test_string1 = "01a242d6-d651-71e5-926b-b48655ae1e26_state_23_observation_30"
 test_string2 = "01a242d6-d651-71e5-926b-b48655ae1e26_state_0"
 test_string3 = "01a242d6-d651-71e5-926b-b48655ae1e26_evidence_02"
 test_string4 = "01a242d6-d651-71e5-926b-b48655ae1e26"
+test_string5 = "01a242d6-d651-71e5-926b-b48655ae1e26_x_0"
 
+print(validate_artifact_id(test_string0))  # Should match
 print(validate_artifact_id(test_string1))  # Should match
 print(validate_artifact_id(test_string2))  # Should match
 print(validate_artifact_id(test_string3))  # Should not match
 print(validate_artifact_id(test_string4))  # Should not match
+print(validate_artifact_id(test_string5))  # Should match
 """
 
 _ARTIFACT_ID_PATTERN = re.compile(
@@ -23,11 +28,16 @@ _ARTIFACT_ID_PATTERN = re.compile(
     r"7[0-9a-f]{3}-"
     r"[89ab][0-9a-f]{3}-"
     r"[0-9a-f]{12}"
-    r"(?:_[a-z]+_(?:0|[1-9][0-9]*))+"
+    r"(?:_[a-z][a-zA-Z0-9]*_(?:0|[1-9][0-9]*))+"
 )
 
 VALIDATION_ERROR_MESSAGE = "Expected UUID7[_type_number]+ identifier, EXAMPLES: [01a242d6-d651-71e5-926b-b48655ae1e26_state_23, 01a242d6-d651-71e5-926b-b48655ae1e26_state_23_observation_30]"
 
+
+def camelcase(s: str) -> str:
+    """Convert snake_case to lowerCamelCase."""
+    parts = s.split("_")
+    return parts[0] + "".join(p.capitalize() for p in parts[1:])
 
 def validate_artifact_id(value: str) -> str:
     if not _ARTIFACT_ID_PATTERN.fullmatch(value):

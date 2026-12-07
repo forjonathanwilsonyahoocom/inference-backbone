@@ -20,6 +20,7 @@ import httpx
 from rdflib import RDF, Graph, Literal, Namespace, URIRef
 from rdflib.term import Identifier
 from typing import Callable, Optional, Tuple, Type, List, Any
+from contracts.inference_contracts.artifact_identifier import camelcase
 from contracts.inference_contracts.info import InfoContainer
 from clients.graphdb_client import post_turtle
 from datetime import datetime
@@ -40,14 +41,6 @@ FieldMappingEntry = Tuple[str, URIRef, Optional[Callable[[object], object]]]
 # or an rdflib Identifier (URIRef/Literal/BNode), used as-is.
 
 FieldMapping = List[FieldMappingEntry]
-
-def _camelcase(s: str) -> str:
-    """makes lowerCamelCase from snake_case
-    """
-    parts = []
-    for i, part in enumerate(s.split("_")):
-        parts += [part.capitalize() if i > 0 else part]
-    return "".join(parts)
 
 DEFAULT_TYPE_TRANSFORMS = {
     datetime: lambda d: d.isoformat(),
@@ -81,7 +74,7 @@ def field_mapping_from_model(
             prefix = DEFAULT_TYPE_PREDICATE_PREFIX.get(t, None) 
             if prefix is None:
                 prefix = default_predicate_prefix
-            predicate = namespace[_camelcase(f"{prefix}{'_' if len(prefix) > 0 else ''}{field_name}")]
+            predicate = namespace[camelcase(f"{prefix}{'_' if len(prefix) > 0 else ''}{field_name}")]
         else:
             predicate = namespace[predicate]
         
