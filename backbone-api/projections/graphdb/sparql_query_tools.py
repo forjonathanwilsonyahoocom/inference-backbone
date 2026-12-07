@@ -4,7 +4,7 @@ from typing import List
 
 def transform_id_list_to_literal(id_list: List[str]) -> str:
 
-    if not execution_ids:
+    if not id_list:
         return []
 
     # Literal.n3() safely renders each value as a SPARQL literal,
