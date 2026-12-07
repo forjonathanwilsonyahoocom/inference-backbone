@@ -126,7 +126,7 @@ def form_graph_edge_function(config: AgentRequest, limiter: AgentRequestInfoLimi
         resp = requests.post("http://backbone-api:8000/ingest/edge", json=payload.model_dump(mode="json"), timeout=10)
         resp.raise_for_status()
         
-        return json.dumps(resp.json(), ensure_ascii=False, indent=2)
+        return payload.model_dump(mode="json") 
     except Exception as e:
         raise ValueError(f"ingest edge failed {e}") from e
         

@@ -28,6 +28,7 @@ from toolbox.search_limited_info import (
     compress_search_limited_info,
 )
 
+EXECUTION_A = "01a242d6-d651-71e5-926b-b48655ae1e26"
 
 def _make_limiter(execution_id: str = "01a242d6-d651-71e5-926b-b48655ae1e26") -> AgentRequestInfoLimiter:
     return AgentRequestInfoLimiter(
@@ -36,7 +37,8 @@ def _make_limiter(execution_id: str = "01a242d6-d651-71e5-926b-b48655ae1e26") ->
                 "Evidence": ["observation", "claim"],
                 "Claim": ["observation"],
             }
-        }
+        },
+        edge_source_execution_id =EXECUTION_A
     )
 
 

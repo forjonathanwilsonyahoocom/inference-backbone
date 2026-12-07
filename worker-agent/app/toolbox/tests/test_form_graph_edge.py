@@ -31,9 +31,13 @@ from toolbox.form_graph_edge import (
 )
 
 # A valid uuid7 with a single component: <uuid7>_<type>_<number>
-SAMPLE_ID = "01a242d6-d651-71e5-926b-b48655ae1e26_state_23"
-SAMPLE_ID_OBS = "01a242d6-d651-71e5-926b-b48655ae1e26_state_23_observation_30"
+SAMPLE_ID_FROM_A = "01a242d6-d651-71e5-926b-b48655ae1e26_state_23"
+SAMPLE_ID_FROM_A_OBS = "01a242d6-d651-71e5-926b-b48655ae1e26_state_23_observation_30"
 TARGET_ID = "01a242d6-d651-71e5-926b-b48655ae1e26_evidence_02"
+
+
+
+SAMPLE_ID_FROM_B = "01a242d6-d651-71e5-926b-b48655ae1e27_state_23"
 
 EXECUTION_A = "01a242d6-d651-71e5-926b-b48655ae1e26"
 EXECUTION_B = "01a242d6-d651-71e5-926b-b48655ae1e27"
@@ -54,7 +58,8 @@ def _make_config(execution_id: str = EXECUTION_A) -> AgentRequest:
 def _make_limiter(execution_id: str = EXECUTION_A, whitelist: dict = None) -> AgentRequestInfoLimiter:
     if whitelist is None:
         whitelist = {EXECUTION_B: {"Evidence": ["observation", "claim"]}}
-    return AgentRequestInfoLimiter(whitelist=whitelist)
+    return AgentRequestInfoLimiter(whitelist=whitelist, 
+                                  edge_source_execution_id=execution_id)
 
 
 def _make_wrapper(execution_id: str = EXECUTION_A, whitelist: dict = None):
@@ -68,24 +73,23 @@ def _make_wrapper(execution_id: str = EXECUTION_A, whitelist: dict = None):
 # ---------------------------------------------------------------------------
 
 def test_source_from_current_execution_succeeds(monkeypatch, capsys):
-    wrapper = _make_wrapper()
+    wrapper = _make_wrapper(execution_id=EXECUTION_B)
     monkeypatch.setattr(requests, "post", _fake_post_success)
 
     tool = wrapper.get_form_graph_edge()
-    result = tool(
-        about="test",
-        weight=0.8,
-        confidence=0.9,
-        source_info_id=SAMPLE_ID,
-        relationship_type="supports",
-        target_info_id=SAMPLE_ID,
+    result = tool.invoke({
+        "about" :"test",
+        "weight" : 0.8,
+        "confidence" : 0.9,
+        "source_info_id" : SAMPLE_ID_FROM_B,
+        "relationship_type" : "supports",
+        "target_info_id" : SAMPLE_ID_FROM_B,
+        }
     )
 
     # payload is JSON text with the source/target ids preserved
-    assert '"source_id"' in result
-    assert SAMPLE_ID in result
-    # ingest endpoint was hit
-    assert _fake_post_success.called
+    assert 'source_id' in result
+    assert SAMPLE_ID_FROM_B == result["source_id"]
 
 
 def test_target_not_whitelisted_execution_is_forbidden(monkeypatch):
@@ -95,13 +99,14 @@ def test_target_not_whitelisted_execution_is_forbidden(monkeypatch):
     tool = wrapper.get_form_graph_edge()
 
     with pytest.raises(ValueError, match="target_info_id must be from a whitelisted execution"):
-        tool(
-            about="test",
-            weight=0.8,
-            confidence=0.9,
-            source_info_id=SAMPLE_ID,
-            relationship_type="supports",
-            target_info_id=f"{EXECUTION_B}_state_1",  # wrong execution
+        tool.invoke({
+            "about" :"test",
+            "weight" : 0.8,
+            "confidence" : 0.9,
+            "source_info_id" : SAMPLE_ID_FROM_A,
+            "relationship_type" : "supports",
+            "target_info_id" : f"{EXECUTION_B}_state_1",  # wrong execution
+            }
         )
 
 
@@ -118,7 +123,7 @@ def test_source_from_wrong_execution_is_forbidden(monkeypatch):
             confidence=0.9,
             source_info_id=f"{EXECUTION_B}_state_1",  # not the current execution
             relationship_type="supports",
-            target_info_id=SAMPLE_ID,
+            target_info_id=SAMPLE_ID_FROM_A,
         )
 
 
@@ -133,9 +138,9 @@ def test_invalid_relationship_type_is_rejected(monkeypatch):
             about="test",
             weight=0.8,
             confidence=0.9,
-            source_info_id=SAMPLE_ID,
+            source_info_id=SAMPLE_ID_FROM_A,
             relationship_type="nonsense_type",
-            target_info_id=SAMPLE_ID,
+            target_info_id=SAMPLE_ID_FROM_A,
         )
 
 
@@ -151,11 +156,11 @@ def test_whitespace_in_ids_is_stripped(monkeypatch):
         about="test",
         weight=0.8,
         confidence=0.9,
-        source_info_id=f"  {SAMPLE_ID}  ",
+        source_info_id=f"  {SAMPLE_ID_FROM_A}  ",
         relationship_type="supports",
-        target_info_id=f"   {SAMPLE_ID}  ",
+        target_info_id=f"   {SAMPLE_ID_FROM_A}  ",
     )
-    assert SAMPLE_ID in result
+    assert SAMPLE_ID_FROM_A in result
 
 
 def test_invalid_id_raises_validation_error(monkeypatch):
@@ -169,7 +174,7 @@ def test_invalid_id_raises_validation_error(monkeypatch):
             about="test",
             weight=0.8,
             confidence=0.9,
-            source_info_id=SAMPLE_ID,
+            source_info_id=SAMPLE_ID_FROM_A,
             relationship_type="supports",
             target_info_id="not-a-valid-id",
         )
@@ -186,9 +191,9 @@ def test_ingest_failure_wraps_in_value_error(monkeypatch):
             about="test",
             weight=0.8,
             confidence=0.9,
-            source_info_id=SAMPLE_ID,
+            source_info_id=SAMPLE_ID_FROM_A,
             relationship_type="supports",
-            target_info_id=SAMPLE_ID,
+            target_info_id=SAMPLE_ID_FROM_A,
         )
 
 
@@ -213,9 +218,9 @@ def test_source_type_derivation_drops_number(monkeypatch):
         about="test",
         weight=0.8,
         confidence=0.9,
-        source_info_id=SAMPLE_ID_OBS,
+        source_info_id=SAMPLE_ID_FROM_A_OBS,
         relationship_type="supports",
-        target_info_id=SAMPLE_ID,
+        target_info_id=SAMPLE_ID_FROM_A,
     )
 
     payload = captured["payload"]
@@ -239,7 +244,7 @@ def test_type_2_present_for_source(monkeypatch):
         about="test",
         weight=0.8,
         confidence=0.9,
-        source_info_id=SAMPLE_ID_OBS,
+        source_info_id=SAMPLE_ID_FROM_A_OBS,
         relationship_type="supports",
         target_info_id=f"{EXECUTION_B}_evidence_02",
     )
@@ -269,9 +274,9 @@ def test_payload_shape(monkeypatch):
         about="test",
         weight=0.8,
         confidence=0.9,
-        source_info_id=SAMPLE_ID,
+        source_info_id=SAMPLE_ID_FROM_A,
         relationship_type="supports",
-        target_info_id=SAMPLE_ID,
+        target_info_id=SAMPLE_ID_FROM_A,
     )
 
     payload = captured["payload"]
@@ -306,9 +311,9 @@ def test_payload_is_valid_info_edge(monkeypatch):
         about="test",
         weight=0.8,
         confidence=0.9,
-        source_info_id=SAMPLE_ID,
+        source_info_id=SAMPLE_ID_FROM_A,
         relationship_type="supports",
-        target_info_id=SAMPLE_ID,
+        target_info_id=SAMPLE_ID_FROM_A,
     )
 
     # must round-trip through the shared contract model
@@ -338,7 +343,7 @@ def test_helper_enforces_whitelist_directly(monkeypatch):
     with pytest.raises(ValueError, match="target_info_id must be from a whitelisted execution"):
         form_graph_edge_function(
             config, limiter, "about", 0.8, 0.9,
-            source_info_id=SAMPLE_ID,
+            source_info_id=SAMPLE_ID_FROM_A,
             relationship_type="supports",
             target_info_id=f"{EXECUTION_B}_state_1",
         )
@@ -356,7 +361,7 @@ def test_helper_all_edges_require_current_source(monkeypatch):
             config, limiter, "about", 0.8, 0.9,
             source_info_id=f"{EXECUTION_B}_state_1",
             relationship_type="contradicts",
-            target_info_id=SAMPLE_ID,
+            target_info_id=SAMPLE_ID_FROM_A,
         )
 
 
