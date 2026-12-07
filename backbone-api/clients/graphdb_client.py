@@ -50,7 +50,7 @@ async def send_sparql_query(
                 data={"query": query},
                 headers={"Accept": "application/sparql-results+json"},
             )
-            response.raise_for_status()
+            return response
         except httpx.HTTPError as exc:
             raise GraphDBReadError(f"GraphDB read: {exc}") from exc
         
