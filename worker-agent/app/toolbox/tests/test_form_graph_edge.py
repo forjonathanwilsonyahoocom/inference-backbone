@@ -2,7 +2,7 @@
 
 The tool enforces two visibility rules before creating a knowledge-graph edge:
 
-1. ``source_info_id`` must belong to the current execution
+1. ``source_info_id`` must begin with uuid matching the edge_source_execution_id
    (``limiter.edge_source_execution_id``).
 2. ``target_info_id`` must belong to an execution listed in the limiter
    ``whitelist``.

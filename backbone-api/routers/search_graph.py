@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from annotated_doc import Doc
-from typing import Annotated
+from typing import Annotated, List, Dict
 from contracts.general_contracts.comms import SearchGraphRequest
 from queries.graphdb.collect_connected_executions import find_edges_by_source_id_prefix, edge_fields_we_want
 from clients.graphdb_client import send_sparql_query
