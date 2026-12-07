@@ -10,8 +10,6 @@ from agent.models import Iteration
 from contracts.inference_contracts.worker_agent_request import AgentRequestInfoLimiter, AgentRequest
 from contracts.inference_contracts.info import EdgeType, InfoEdge
 from contracts.inference_contracts.artifact_identifier import ArtifactId
-import json
-
 
 
 accepted_edges = get_args(EdgeType)
@@ -83,15 +81,15 @@ def form_graph_edge_function(config: AgentRequest, limiter: AgentRequestInfoLimi
     
     if relationship_type not in accepted_edges:
         raise ValueError(f"relationship_type must be one of: {accepted_edges}")
-    
-    source_id = ArtifactId(source_info_id)
+
+    source_id = ArtifactId(source_info_id.strip())
         
   
     if not source_id.execution_id == limiter.edge_source_execution_id:
          raise ValueError(f"source_info_id must be from execution {limiter.edge_source_execution_id}")
 
 
-    target_id = ArtifactId(target_info_id)
+    target_id = ArtifactId(target_info_id.strip())
        
     if not target_id.execution_id in limiter.whitelist:
          raise ValueError(f"target_info_id must be from a whitelisted execution {list(limiter.whitelist.keys())}")
