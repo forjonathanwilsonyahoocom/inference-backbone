@@ -55,7 +55,7 @@ DEFAULT_TYPE_PREDICATE_PREFIX = {
 def field_mapping_from_model(
     model_cls: Type[BaseModel],
     namespace: Namespace,
-    nested_path_prefix: str = "", #use when accessing nested object values eg InfoContainer sections
+    nested_path_prefix: str = "", #use when accessing nested object values eg InfoContainer sections, ends with a "."
     default_predicate_prefix: str = "has", 
 ) -> FieldMapping:
     """
@@ -82,7 +82,7 @@ def field_mapping_from_model(
         if transform is None:
             transform = DEFAULT_TYPE_TRANSFORMS.get(t, None)
 
-        mapping.append((f"{nested_path_prefix}.{field_name}", predicate, transform))
+        mapping.append((f"{nested_path_prefix}{field_name}", predicate, transform))
 
     return mapping
     
@@ -172,7 +172,7 @@ async def write_object_to_graphdb(
     knowing how to project to turtle first.
     """
     if isinstance(thing, InfoContainer):
-        mapping = field_mapping_from_model(thing.info, EX, "info") + field_mapping_from_model(thing.contains, EX, "contains")
+        mapping = field_mapping_from_model(thing.info, EX, "info.") + field_mapping_from_model(thing.contains, EX, "contains.")
         type_name = thing.contains.__class__.__name__
     else:
         mapping = field_mapping_from_model(thing, EX) 
