@@ -13,8 +13,7 @@ import os
 import httpx
 
 # e.g. http://graphdb:7200/repositories/inference-backbone
-GRAPHDB_URL = os.getenv("GRAPHDB_URL", "graphdb") 
-GRAPHDB_REPOSITORY = os.getenv("GRAPHDB_REPOSITORY", "inference-backbone") 
+GRAPHDB_URL = os.getenv("GRAPHDB_URL", "graphdb")
 
 
 from urllib.parse import quote
@@ -40,8 +39,7 @@ async def send_sparql_query(
 ) -> list[dict[str, str]]:
 
     endpoint = (
-        f"{GRAPHDB_URL.rstrip('/')}/repositories/"
-        f"{quote(GRAPHDB_REPOSITORY, safe='')}"
+        f"{GRAPHDB_URL.rstrip('/')}"
     )
     
     
