@@ -40,7 +40,11 @@ class AgentRequestInfoLimiter(BaseModel):
     | Source type present, empty list | All source types permitted |
     | Source type absent from nonempty list | Forbidden |
     """
-    whitelist: Dict[str, Dict[str, List[str]]] 
+    # Optional: empty dict means "no whitelist" -> allow all (both tools and the
+    # contract treat a missing/empty whitelist as "allow all"). A *nonempty*
+    # whitelist restricts which info types are searchable and which executions may
+    # be edge targets.
+    whitelist: Dict[str, Dict[str, List[str]]] = {}
     #info search whitelist
     #    filters visibility in the form: 
     #        whitelist = {<execution_id> : { <allowed info type> : [<allowed source types>],
