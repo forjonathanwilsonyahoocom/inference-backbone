@@ -86,15 +86,29 @@ def field_mapping_from_model(
 
     return mapping
     
-
 def get_nested_attr(obj, path: str, default=None):
-    for name in path.split("."):
-        if obj is None:
-            return default
-        obj = getattr(obj, name, default)
+    """Traverse a dotted path against a pydantic model / container.
+
+    The path's first segment names an attribute on ``obj``; any further
+    segments index into the resulting value, which may be a dict, list or
+    another object. This lets ``values.values`` read the ``values`` field
+    and then the ``values`` key of the list it holds.
+    """
+    segments = path.split(".")
+    obj = getattr(obj, segments[0], default)
+    if obj is default:
+        return default
+    for segment in segments[1:]:
+        if isinstance(obj, dict):
+            obj = obj.get(segment, default)
+        elif isinstance(obj, (list, tuple)) and segment.isdigit():
+            obj = obj[int(segment)]
+        else:
+            obj = getattr(obj, segment, default)
         if obj is default:
             return default
     return obj
+
     
 def build_node_turtle(
     graph: Graph,
