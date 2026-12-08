@@ -7,8 +7,8 @@ from clients.graphdb_client import send_sparql_query
 
 search_graph_router = APIRouter()
 
-allowed_queries = {"find_edges_by_source_id_prefix" : [find_edges_by_source_id_prefix, edge_fields_we_want(),
-                    "find_one_hop_connected_executions_from" : [find_one_hop_connected_executions_from, ["executionId"]]],
+allowed_queries = {"find_edges_by_source_id_prefix" : [find_edges_by_source_id_prefix, edge_fields_we_want()],
+                    "find_one_hop_connected_executions_from" : [find_one_hop_connected_executions_from, ["executionId"]],
                     }
 
 def get_query(name: str) -> List:
