@@ -8,7 +8,7 @@ def find_edges_by_source_id_prefix(execution_ids: List[str])-> str:
     return f"""
     PREFIX ex: <http://backbone-api:8000/>
 
-    SELECT DISTINCT ?edge ?sourceId ?executionId
+    SELECT DISTINCT ?edge ?executionId
     WHERE {{
       VALUES ?executionId {{ {values} }}
 
@@ -23,5 +23,5 @@ def find_edges_by_source_id_prefix(execution_ids: List[str])-> str:
     }}
     """
     
-def edge_fields_we_want() -> Tuple:
-    return ("edge", "targetId", "executionId")
+def edge_fields_we_want() -> List[str]:
+    return ["edge", "executionId"]

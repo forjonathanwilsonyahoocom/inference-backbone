@@ -17,7 +17,7 @@ GRAPHDB_URL = os.getenv("GRAPHDB_URL", "graphdb")
 
 
 from urllib.parse import quote
-from typing import Tuple
+from typing import List
 
 import httpx
 
@@ -33,7 +33,7 @@ class GraphDBReadError(RuntimeError):
 
 async def send_sparql_query(
     query: str,
-    return_fields: Tuple,
+    return_fields: List[str],
     client: httpx.AsyncClient | None = None,
     
 ) -> list[dict[str, str]]:
