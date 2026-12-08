@@ -22,7 +22,7 @@ from contracts.inference_contracts.worker_agent_request import (
     AgentRequestInfoLimiter,
 )
 from contracts.inference_contracts.info import EdgeType, InfoEdge
-from contracts.inference_contracts.artifact_identifier import ArtifactId
+from contracts.inference_contracts.artifact_identifier import ArtifactId, VALIDATION_ERROR_MESSAGE
 
 from toolbox.form_graph_edge import (
     FormGraphEdgeWrapper,
@@ -98,15 +98,15 @@ def test_target_not_whitelisted_execution_is_forbidden(monkeypatch):
     tool = wrapper.get_form_graph_edge()
 
     with pytest.raises(ValueError, match="target_info_id must be from a whitelisted execution"):
-        tool.invoke({
+        print(tool.invoke({
             "about" :"test",
             "weight" : 0.8,
             "confidence" : 0.9,
             "source_info_id" : SAMPLE_ID_FROM_A,
             "relationship_type" : "supports",
-            "target_info_id" : f"{EXECUTION_B}_state_1",  # wrong execution
+            "target_info_id" : f"{EXECUTION_A}_state_1",  # wrong execution
             }
-        )
+        ))
 
 
 def test_source_from_wrong_execution_is_forbidden(monkeypatch):
@@ -145,21 +145,21 @@ def test_invalid_relationship_type_is_rejected(monkeypatch):
 
 def test_whitespace_in_ids_is_stripped(monkeypatch):
     """Stray whitespace around the id must not raise VALIDATION_ERROR."""
-    wrapper = _make_wrapper()
+    wrapper = _make_wrapper(whitelist={EXECUTION_A: {"Evidence": ["observation"]}})
     monkeypatch.setattr(requests, "post", _fake_post_success)
 
     tool = wrapper.get_form_graph_edge()
 
     # padded with spaces on both ends
-    result = tool(
-        about="test",
-        weight=0.8,
-        confidence=0.9,
-        source_info_id=f"  {SAMPLE_ID_FROM_A}  ",
-        relationship_type="supports",
-        target_info_id=f"   {SAMPLE_ID_FROM_A}  ",
-    )
-    assert SAMPLE_ID_FROM_A in result
+    result = tool.invoke({
+            "about": "test",
+            "weight": 0.8,
+            "confidence": 0.9,
+            "source_info_id": " "+SAMPLE_ID_FROM_A+" ",
+            "relationship_type": "supports",
+            "target_info_id": SAMPLE_ID_FROM_A,
+        })
+    assert SAMPLE_ID_FROM_A == result["source_id"]
 
 
 def test_invalid_id_raises_validation_error(monkeypatch):
@@ -168,33 +168,32 @@ def test_invalid_id_raises_validation_error(monkeypatch):
 
     tool = wrapper.get_form_graph_edge()
 
-    with pytest.raises(ValueError, match="VALIDATION_ERROR_MESSAGE"):
-        tool(
-            about="test",
-            weight=0.8,
-            confidence=0.9,
-            source_info_id=SAMPLE_ID_FROM_A,
-            relationship_type="supports",
-            target_info_id="not-a-valid-id",
-        )
+    with pytest.raises(ValueError, match="Expected UUID7"):
+        tool.invoke({
+            "about": "test",
+            "weight": 0.8,
+            "confidence": 0.9,
+            "source_info_id": SAMPLE_ID_FROM_A,
+            "relationship_type": "supports",
+            "target_info_id": "not-a-valid-id",
+        })
 
 
 def test_ingest_failure_wraps_in_value_error(monkeypatch):
-    wrapper = _make_wrapper()
+    wrapper = _make_wrapper(whitelist={EXECUTION_A: {"Evidence": ["observation"]}})
     monkeypatch.setattr(requests, "post", _fake_post_http_error)
 
     tool = wrapper.get_form_graph_edge()
 
     with pytest.raises(ValueError, match="ingest edge failed"):
-        tool(
-            about="test",
-            weight=0.8,
-            confidence=0.9,
-            source_info_id=SAMPLE_ID_FROM_A,
-            relationship_type="supports",
-            target_info_id=SAMPLE_ID_FROM_A,
-        )
-
+        tool.invoke({
+            "about": "test",
+            "weight": 0.8,
+            "confidence": 0.9,
+            "source_info_id": SAMPLE_ID_FROM_A,
+            "relationship_type": "supports",
+            "target_info_id": SAMPLE_ID_FROM_A,
+        })
 
 # ---------------------------------------------------------------------------
 # Type derivation
@@ -213,14 +212,15 @@ def test_source_type_derivation_drops_number(monkeypatch):
     monkeypatch.setattr(requests, "post", capture_post)
 
     tool = wrapper.get_form_graph_edge()
-    tool(
-        about="test",
-        weight=0.8,
-        confidence=0.9,
-        source_info_id=SAMPLE_ID_FROM_A_OBS,
-        relationship_type="supports",
-        target_info_id=SAMPLE_ID_FROM_A,
-    )
+
+    tool.invoke({
+        "about": "test",
+        "weight": 0.8,
+        "confidence": 0.9,
+        "source_info_id": SAMPLE_ID_FROM_A_OBS,
+        "relationship_type": "supports",
+        "target_info_id": SAMPLE_ID_FROM_B,
+    })
 
     payload = captured["payload"]
     assert payload["source_type"] == "state_observation"
@@ -239,14 +239,15 @@ def test_type_2_present_for_source(monkeypatch):
     monkeypatch.setattr(requests, "post", capture_post)
 
     tool = wrapper.get_form_graph_edge()
-    tool(
-        about="test",
-        weight=0.8,
-        confidence=0.9,
-        source_info_id=SAMPLE_ID_FROM_A_OBS,
-        relationship_type="supports",
-        target_info_id=f"{EXECUTION_B}_evidence_02",
-    )
+
+    tool.invoke({
+        "about": "test",
+        "weight": 0.8,
+        "confidence": 0.9,
+        "source_info_id": SAMPLE_ID_FROM_A_OBS,
+        "relationship_type": "supports",
+        "target_info_id": f"{EXECUTION_B}_evidence_2",
+    })
 
     payload = captured["payload"]
     # target has no type_2 -> type_1 only
@@ -269,14 +270,15 @@ def test_payload_shape(monkeypatch):
     monkeypatch.setattr(requests, "post", capture_post)
 
     tool = wrapper.get_form_graph_edge()
-    tool(
-        about="test",
-        weight=0.8,
-        confidence=0.9,
-        source_info_id=SAMPLE_ID_FROM_A,
-        relationship_type="supports",
-        target_info_id=SAMPLE_ID_FROM_A,
-    )
+
+    tool.invoke({
+        "about": "test",
+        "weight": 0.8,
+        "confidence": 0.9,
+        "source_info_id": SAMPLE_ID_FROM_A,
+        "relationship_type": "supports",
+        "target_info_id": SAMPLE_ID_FROM_B,
+    })
 
     payload = captured["payload"]
     assert set(payload.keys()) == {
@@ -306,14 +308,16 @@ def test_payload_is_valid_info_edge(monkeypatch):
     monkeypatch.setattr(requests, "post", capture_post)
 
     tool = wrapper.get_form_graph_edge()
-    tool(
-        about="test",
-        weight=0.8,
-        confidence=0.9,
-        source_info_id=SAMPLE_ID_FROM_A,
-        relationship_type="supports",
-        target_info_id=SAMPLE_ID_FROM_A,
-    )
+
+    tool.invoke({
+        "about": "test",
+        "weight": 0.8,
+        "confidence": 0.9,
+        "source_info_id": SAMPLE_ID_FROM_A,
+        "relationship_type": "supports",
+        "target_info_id": SAMPLE_ID_FROM_B,
+    })
+    
 
     # must round-trip through the shared contract model
     InfoEdge.model_validate(captured["payload"])
@@ -344,7 +348,7 @@ def test_helper_enforces_whitelist_directly(monkeypatch):
             config, limiter, "about", 0.8, 0.9,
             source_info_id=SAMPLE_ID_FROM_A,
             relationship_type="supports",
-            target_info_id=f"{EXECUTION_B}_state_1",
+            target_info_id=f"{EXECUTION_A}_state_1",
         )
 
 

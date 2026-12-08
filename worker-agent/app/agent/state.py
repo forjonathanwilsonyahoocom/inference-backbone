@@ -62,7 +62,7 @@ def get_delta(config: AgentRequest, metrics: MetricsWrapper, info: InfoNode, com
     for attempt_number in range(3):
         agent_state_delta = None
         try:
-            agent_state_delta = delta_llm.invoke(delta_messages)
+            agent_state_delta = delta_llm.invoke(delta_messages + retry_notes)
             if not isinstance(agent_state_delta, DistillationDelta):
                 raise ValueError(f"expected a DistillationDelta object, got {type(agent_state_delta).__name__}")
                 

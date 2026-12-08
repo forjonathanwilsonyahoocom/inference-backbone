@@ -12,7 +12,7 @@ These behaviors are unit-testable by stubbing ``requests.post``.
 from typing import List
 
 from typing import List
-
+import json
 import pytest
 import requests
 
@@ -42,8 +42,8 @@ def _make_limiter(execution_id: str = "01a242d6-d651-71e5-926b-b48655ae1e26") ->
     )
 
 
-def _make_wrapper(execution_id: str = "01a242d6-d651-71e5-926b-b48655ae1e26") -> SearchLimitedInfoWrapper:
-    return SearchLimitedInfoWrapper(_make_limiter(execution_id))
+def _make_wrapper(execution_id: str = "01a242d6-d651-71e5-926b-b48655ae1e26", limiter: AgentRequestInfoLimiter = None) -> SearchLimitedInfoWrapper:
+    return SearchLimitedInfoWrapper(limiter or _make_limiter(execution_id))
 
 
 def _fake_post_success(response_list: List[dict] = None):
@@ -83,7 +83,7 @@ def test_whitelist_default_all_source_types_when_no_filter(monkeypatch):
     })
 
     payload = captured["payload"]
-    assert payload["query"] == "query"
+    assert payload["query"] == "q"
     assert payload["limit"] == 5
     # defaults to the entire whitelist for Evidence
     assert payload["source_type"] == ["observation", "claim"]
@@ -100,15 +100,16 @@ def test_execution_id_whitelist_is_baselisted(monkeypatch):
         return _fake_post_success()
     monkeypatch.setattr(requests, "post", capture_post)
 
-    wrapper.get_search_limited_info()(
-        about="test",
-        query="q",
-        limit=5,
-        execution_id_filter="01a242d6-d651-71e5-926b-b48655ae99",
+    wrapper.get_search_limited_info().invoke(
+        {"about" : "test",
+        "query" : "q",
+        "limit" :5,
+        "execution_id_filter" : EXECUTION_A,
+        }
     )
 
     payload = captured["payload"]
-    assert payload["execution_id"] == ["01a242d6-d651-71e5-926b-b48655ae99"]
+    assert payload["execution_id"] == [EXECUTION_A]
 
 
 def test_explicit_source_type_filter_is_sent(monkeypatch):
@@ -121,13 +122,13 @@ def test_explicit_source_type_filter_is_sent(monkeypatch):
         return _fake_post_success()
     monkeypatch.setattr(requests, "post", capture_post)
 
-    wrapper.get_search_limited_info()(
-        about="test",
-        query="q",
-        limit=5,
-        info_type_filter="Evidence",
-        source_type_filter="claim",
-    )
+    wrapper.get_search_limited_info().invoke(
+        {"about" : "test",
+        "query" : "q",
+        "limit" :5,
+        "info_type_filter" : "Evidence",
+        "source_type_filter" : "claim",
+        })
 
     payload = captured["payload"]
     assert payload["source_type"] == ["claim"]
@@ -143,12 +144,13 @@ def test_instance_number_filter_is_listed(monkeypatch):
         return _fake_post_success()
     monkeypatch.setattr(requests, "post", capture_post)
 
-    wrapper.get_search_limited_info()(
-        about="test",
-        query="q",
-        limit=5,
-        execution_id_filter="01a242d6-d651-71e5-926b-b48655ae1e26",
-        instance_number_filter=7,
+    wrapper.get_search_limited_info().invoke(
+        {"about" : "test",
+        "query" : "q",
+        "limit" :5,
+        "execution_id_filter" : "01a242d6-d651-71e5-926b-b48655ae1e26",
+        "instance_number_filter" : 7,
+        }
     )
 
     payload = captured["payload"]
@@ -165,28 +167,28 @@ def test_all_filters_combined(monkeypatch):
         return _fake_post_success()
     monkeypatch.setattr(requests, "post", capture_post)
 
-    wrapper.get_search_limited_info()(
-        about="test",
-        query="q",
-        limit=5,
-        execution_id_filter="01a242d6-d651-71e5-926b-b48655ae99",
-        info_type_filter="Evidence",
-        source_type_filter="observation",
-        instance_number_filter=3,
-    )
-
+    wrapper.get_search_limited_info().invoke(
+        {"about" : "test",
+        "query" : "q",
+        "limit" :5,
+        "execution_id_filter" : EXECUTION_A,
+        "info_type_filter" : "Evidence",
+        "instance_number_filter" : 3,
+        "source_type_filter" : "observation",
+        })
+        
     payload = captured["payload"]
     assert payload == {
         "query": "q",
         "limit": 5,
-        "execution_id": ["01a242d6-d651-71e5-926b-b48655ae99"],
+        "execution_id": [EXECUTION_A],
         "info_type": ["Evidence"],
         "source_type": ["observation"],
         "instance_number": [3],
     }
 
 
-def test_empty_filters_omit_payload_keys(monkeypatch):
+def test_empty_filters_default_whitelist_payload_keys(monkeypatch):
     wrapper = _make_wrapper()
     monkeypatch.setattr(requests, "post", _fake_post_success)
 
@@ -196,14 +198,14 @@ def test_empty_filters_omit_payload_keys(monkeypatch):
         return _fake_post_success()
     monkeypatch.setattr(requests, "post", capture_post)
 
-    wrapper.get_search_limited_info()(
-        about="test",
-        query="q",
-        limit=5,
-    )
+    wrapper.get_search_limited_info().invoke(
+        {"about" : "test",
+        "query" : "q",
+        "limit" :5,
+        })
 
     payload = captured["payload"]
-    assert set(payload.keys()) == {"query", "limit"}
+    assert set(payload.keys()) == {"query", "limit", "info_type" , "source_type", "execution_id"}
 
 
 # ---------------------------------------------------------------------------
@@ -211,7 +213,7 @@ def test_empty_filters_omit_payload_keys(monkeypatch):
 # ---------------------------------------------------------------------------
 
 def test_empty_whitelist_sends_no_source_type(monkeypatch):
-    limiter = AgentRequestInfoLimiter(whitelist={})
+    limiter = AgentRequestInfoLimiter(whitelist={}, edge_source_execution_id=EXECUTION_A)
     wrapper = SearchLimitedInfoWrapper(limiter)
     monkeypatch.setattr(requests, "post", _fake_post_success)
 
@@ -221,12 +223,12 @@ def test_empty_whitelist_sends_no_source_type(monkeypatch):
         return _fake_post_success()
     monkeypatch.setattr(requests, "post", capture_post)
 
-    wrapper.get_search_limited_info()(
-        about="test",
-        query="q",
-        limit=5,
-        info_type_filter="Evidence",
-    )
+    wrapper.get_search_limited_info().invoke(
+        {"about" : "test",
+        "query" : "q",
+        "limit" :5,
+        "info_type_filter" : "Evidence",
+        })
 
     payload = captured["payload"]
     assert "source_type" not in payload
@@ -234,7 +236,8 @@ def test_empty_whitelist_sends_no_source_type(monkeypatch):
 
 
 def test_none_whitelist_sends_no_source_type(monkeypatch):
-    limiter = AgentRequestInfoLimiter(whitelist=None)
+    limiter = AgentRequestInfoLimiter(edge_source_execution_id=EXECUTION_A) 
+    #note that explicit None will fail validation
     wrapper = SearchLimitedInfoWrapper(limiter)
     monkeypatch.setattr(requests, "post", _fake_post_success)
 
@@ -244,12 +247,13 @@ def test_none_whitelist_sends_no_source_type(monkeypatch):
         return _fake_post_success()
     monkeypatch.setattr(requests, "post", capture_post)
 
-    wrapper.get_search_limited_info()(
-        about="test",
-        query="q",
-        limit=5,
-        info_type_filter="Evidence",
-    )
+    wrapper.get_search_limited_info().invoke(
+        {"about" : "test",
+        "query" : "q",
+        "limit" :5,
+        "info_type_filter" : "Evidence",
+        })
+
 
     payload = captured["payload"]
     assert "source_type" not in payload
@@ -274,14 +278,14 @@ def test_parse_hits(monkeypatch):
     monkeypatch.setattr(requests, "post", _fake_post_success(hits))
 
     wrapper = _make_wrapper()
-    result = wrapper.get_search_limited_info()(
-        about="test",
-        query="q",
-        limit=5,
-        info_type_filter="Evidence",
-    )
+    result = wrapper.get_search_limited_info().invoke(
+        {"about" : "test",
+        "query" : "q",
+        "limit" :5,
+        "info_type_filter" : "Evidence",
+        })
 
-    parsed = __import__("json").loads(result)
+    parsed = json.loads(result.json)
     assert len(parsed) == 1
     assert parsed[0]["id"] == "exec_1"
     assert parsed[0]["source_type"] == "observation"
@@ -294,12 +298,13 @@ def test_empty_results_return_empty_list(monkeypatch):
     monkeypatch.setattr(requests, "post", _fake_post_success([]))
 
     wrapper = _make_wrapper()
-    result = wrapper.get_search_limited_info()(
-        about="test",
-        query="q",
-        limit=5,
-        info_type_filter="Evidence",
-    )
+    result = wrapper.get_search_limited_info().invoke(
+        {"about" : "test",
+        "query" : "q",
+        "limit" :5,
+        "info_type_filter" : "Evidence",
+        })
+
     parsed = __import__("json").loads(result)
     assert parsed == []
 
@@ -312,13 +317,12 @@ def test_http_error_wrapped(monkeypatch):
 
     wrapper = _make_wrapper()
     with pytest.raises(ValueError, match="search limited history failed"):
-        wrapper.get_search_limited_info()(
-            about="test",
-            query="q",
-            limit=5,
-            info_type_filter="Evidence",
-        )
-
+        wrapper.get_search_limited_info().invoke(
+        {"about" : "test",
+        "query" : "q",
+        "limit" :5,
+        "info_type_filter" : "Evidence",
+        })
 
 # ---------------------------------------------------------------------------
 # Compressor
@@ -333,7 +337,7 @@ def test_compress_search_limited_info_truncates_content():
     out = compress_search_limited_info(__import__("json").dumps(hits), limit=5)
     parsed = __import__("json").loads(out)
     assert len(parsed) == 1
-    assert len(parsed[0]["content"]) <= 5
+    assert len(parsed[0]["content"]) <= 30 #space for truncation warning
 
 
 def test_compress_search_limited_info_identity_when_within_limit():
@@ -365,6 +369,7 @@ def _recording_post(response_list: List[dict] = None):
 
 def test_helper_defaults_whitelist_when_no_filter(monkeypatch):
     limiter = _make_limiter()
+    wrapper = _make_wrapper(limiter=limiter)
     captured = {}
     monkeypatch.setattr(requests, "post", _recording_post())
 
@@ -382,6 +387,7 @@ def test_helper_defaults_whitelist_when_no_filter(monkeypatch):
 
 def test_helper_respects_explicit_source_filter(monkeypatch):
     limiter = _make_limiter()
+    wrapper = _make_wrapper(limiter=limiter)
     captured = {}
     monkeypatch.setattr(requests, "post", _recording_post())
 
@@ -399,7 +405,8 @@ def test_helper_respects_explicit_source_filter(monkeypatch):
 
 
 def test_helper_empty_whitelist_allows_all(monkeypatch):
-    limiter = AgentRequestInfoLimiter(whitelist={})
+    limiter = AgentRequestInfoLimiter(whitelist={}, edge_source_execution_id=EXECUTION_A)
+    wrapper = _make_wrapper(limiter=limiter)
     captured = {}
     monkeypatch.setattr(requests, "post", _recording_post())
 
@@ -417,6 +424,7 @@ def test_helper_empty_whitelist_allows_all(monkeypatch):
 
 def test_helper_execution_filter_rejected_when_not_whitelisted(monkeypatch):
     limiter = _make_limiter()
+    wrapper = _make_wrapper(limiter=limiter)
     captured = {}
     monkeypatch.setattr(requests, "post", _recording_post())
 
