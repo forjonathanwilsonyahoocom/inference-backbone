@@ -74,12 +74,13 @@ def test_whitelist_default_all_source_types_when_no_filter(monkeypatch):
         return _fake_post_success()
     monkeypatch.setattr(requests, "post", capture_post)
 
-    wrapper.get_search_limited_info()(
-        about="test",
-        query="q",
-        limit=5,
-        info_type_filter="Evidence",
-    )
+    tool = wrapper.get_search_limited_info()
+    tool.invoke({
+        "about" :"test",
+        "query" :"q",
+        "limit" : 5,
+        "info_type_filter" :"Evidence",
+    })
 
     payload = captured["payload"]
     assert payload["query"] == "query"
@@ -367,13 +368,13 @@ def test_helper_defaults_whitelist_when_no_filter(monkeypatch):
     captured = {}
     monkeypatch.setattr(requests, "post", _recording_post())
 
-    search_limited_info_function(
-        config=limiter,
-        about="test",
-        query="q",
-        limit=5,
-        info_type_filter="Evidence",
-    )
+    tool = wrapper.get_search_limited_info()
+    tool.invoke({
+        "about" :"test",
+        "query" :"q",
+        "limit" : 5,
+        "info_type_filter" :"Evidence",
+    })
     payload = captured["last_payload"]
     assert payload["source_type"] == ["observation", "claim"]
     assert payload["info_type"] == ["Evidence"]
@@ -384,15 +385,16 @@ def test_helper_respects_explicit_source_filter(monkeypatch):
     captured = {}
     monkeypatch.setattr(requests, "post", _recording_post())
 
-    search_limited_info_function(
-        config=limiter,
-        about="test",
-        query="q",
-        limit=5,
-        info_type_filter="Evidence",
-        source_type_filter="claim",
-    )
-    payload = captured["last_payload"]
+    tool = wrapper.get_search_limited_info()
+    tool.invoke({
+        "about" :"test",
+        "query" :"q",
+        "limit" : 5,
+        "info_type_filter" :"Evidence",
+        "source_type_filter" :"claim",
+    })
+
+    payload = captured["payload"]
     assert payload["source_type"] == ["claim"]
 
 
@@ -401,13 +403,13 @@ def test_helper_empty_whitelist_allows_all(monkeypatch):
     captured = {}
     monkeypatch.setattr(requests, "post", _recording_post())
 
-    search_limited_info_function(
-        config=limiter,
-        about="test",
-        query="q",
-        limit=5,
-        info_type_filter="Evidence",
-    )
+    tool = wrapper.get_search_limited_info()
+    tool.invoke({
+        "about" :"test",
+        "query" :"q",
+        "limit" : 5,
+        "info_type_filter" :"Evidence",
+    })
     payload = captured["last_payload"]
     assert "source_type" not in payload
     assert payload["info_type"] == ["Evidence"]
@@ -418,13 +420,13 @@ def test_helper_execution_filter_rejected_when_not_whitelisted(monkeypatch):
     captured = {}
     monkeypatch.setattr(requests, "post", _recording_post())
 
+    tool = wrapper.get_search_limited_info()
     with pytest.raises(ValueError, match="execution_id_filter must be one of"):
-        search_limited_info_function(
-            config=limiter,
-            about="test",
-            query="q",
-            limit=5,
-            execution_id_filter="01a242d6-d651-71e5-926b-b48655ae99",
-        )
+        tool.invoke({
+            "about" :"test",
+            "query" :"q",
+            "limit" : 5,
+            "execution_id_filter" :"01a242d6-d651-71e5-926b-b48655ae99",
+        })
     # no search should have been sent
     assert captured.get("last_payload") is None

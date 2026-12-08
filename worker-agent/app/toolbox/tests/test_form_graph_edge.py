@@ -84,8 +84,7 @@ def test_source_from_current_execution_succeeds(monkeypatch, capsys):
         "source_info_id" : SAMPLE_ID_FROM_B,
         "relationship_type" : "supports",
         "target_info_id" : SAMPLE_ID_FROM_B,
-        }
-    )
+        })
 
     # payload is JSON text with the source/target ids preserved
     assert 'source_id' in result
@@ -117,14 +116,14 @@ def test_source_from_wrong_execution_is_forbidden(monkeypatch):
     tool = wrapper.get_form_graph_edge()
 
     with pytest.raises(ValueError, match="source_info_id must be from execution"):
-        tool(
-            about="test",
-            weight=0.8,
-            confidence=0.9,
-            source_info_id=f"{EXECUTION_B}_state_1",  # not the current execution
-            relationship_type="supports",
-            target_info_id=SAMPLE_ID_FROM_A,
-        )
+        tool.invoke({
+            "about": "test",
+            "weight": 0.8,
+            "confidence": 0.9,
+            "source_info_id": f"{EXECUTION_B}_state_1",  # not the current execution
+            "relationship_type": "supports",
+            "target_info_id": SAMPLE_ID_FROM_A,
+        })
 
 
 def test_invalid_relationship_type_is_rejected(monkeypatch):
@@ -134,14 +133,14 @@ def test_invalid_relationship_type_is_rejected(monkeypatch):
     tool = wrapper.get_form_graph_edge()
 
     with pytest.raises(ValueError, match="relationship_type must be one of"):
-        tool(
-            about="test",
-            weight=0.8,
-            confidence=0.9,
-            source_info_id=SAMPLE_ID_FROM_A,
-            relationship_type="nonsense_type",
-            target_info_id=SAMPLE_ID_FROM_A,
-        )
+        tool.invoke({
+            "about": "test",
+            "weight": 0.8,
+            "confidence": 0.9,
+            "source_info_id": SAMPLE_ID_FROM_A,
+            "relationship_type": "nonsense_type",
+            "target_info_id": SAMPLE_ID_FROM_A,
+        })
 
 
 def test_whitespace_in_ids_is_stripped(monkeypatch):
