@@ -45,18 +45,36 @@ def _make_limiter(execution_id: str = "01a242d6-d651-71e5-926b-b48655ae1e26") ->
 def _make_wrapper(execution_id: str = "01a242d6-d651-71e5-926b-b48655ae1e26", limiter: AgentRequestInfoLimiter = None) -> SearchLimitedInfoWrapper:
     return SearchLimitedInfoWrapper(limiter or _make_limiter(execution_id))
 
-
 def _fake_post_success(response_list: List[dict] = None):
     """Return a success response with canned search hits."""
     response_list = response_list if response_list is not None else []
+    
     class _FakeResponse:
         def __init__(self, hits):
             self._hits = hits
+            self.status_code = 200  # Mimic a successful HTTP response
+
         def json(self):
             return self._hits
+
         def raise_for_status(self):
-            return None
+            if self.status_code != 200:
+                raise requests.HTTPError(f"HTTP error: {self.status_code}")
+            return self  # Return self to mimic the real behavior
+
+        def __call__(self, *args, **kwargs):
+            # Ignore any positional or keyword arguments
+            return self
+
+        def __getattr__(self, item):
+            # Directly return the json method when accessed
+            if item == 'json':
+                return self.json
+            # For any other attribute, return self to avoid AttributeErrors
+            return self
+
     return _FakeResponse(response_list)
+
 
 
 # ---------------------------------------------------------------------------
@@ -265,7 +283,7 @@ def test_parse_hits(monkeypatch):
         "info_type_filter" : "Evidence",
         })
 
-    parsed = json.loads(result.json)
+    parsed = json.loads(result)
     assert len(parsed) == 1
     assert parsed[0]["id"] == "exec_1"
     assert parsed[0]["source_type"] == "observation"
@@ -273,6 +291,21 @@ def test_parse_hits(monkeypatch):
     assert parsed[0]["content"] == "some content"
     assert parsed[0]["distance"] == 0.42
 
+
+
+def test_empty_results_return_empty_list(monkeypatch):
+    monkeypatch.setattr(requests, "post", _fake_post_success([]))
+
+    wrapper = _make_wrapper()
+    result = wrapper.get_search_limited_info().invoke(
+        {"about" : "test",
+        "query" : "q",
+        "limit" :5,
+        "info_type_filter" : "Evidence",
+        })
+
+    parsed = json.loads(result)
+    assert parsed == []
 
 
 def test_http_error_wrapped(monkeypatch):
