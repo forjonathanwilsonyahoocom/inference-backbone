@@ -155,14 +155,17 @@ def search_limited_info_function(config: AgentRequestInfoLimiter,
         
         if info_type_whitelist and info_type_filter and info_type_filter not in info_type_whitelist:
             raise ValueError(f"info_type_filter must be '' OR None OR one of {list(info_type_whitelist.keys())}")
-        
+                
         info_types = (
-             [info_type_filter]
-             if info_type_filter
-             else list(info_type_whitelist.keys()) if info_type_whitelist
-             else None
-        )
- 
+            [info_type_filter]
+            if info_type_filter
+            else list(
+                {key for key in info_type_whitelist.keys() if key in {"FinalAnswer", "Episode", "Task"}}
+            )
+            if info_type_whitelist
+            else None)
+
+
         for selected_info_type in (info_types or [None]):
             #-----------source type filtering
             

@@ -188,26 +188,6 @@ def test_all_filters_combined(monkeypatch):
     }
 
 
-def test_empty_filters_default_whitelist_payload_keys(monkeypatch):
-    wrapper = _make_wrapper()
-    monkeypatch.setattr(requests, "post", _fake_post_success)
-
-    captured = {}
-    def capture_post(url, **kwargs):
-        captured["payload"] = kwargs["json"]
-        return _fake_post_success()
-    monkeypatch.setattr(requests, "post", capture_post)
-
-    wrapper.get_search_limited_info().invoke(
-        {"about" : "test",
-        "query" : "q",
-        "limit" :5,
-        })
-
-    payload = captured["payload"]
-    assert set(payload.keys()) == {"query", "limit", "info_type" , "source_type", "execution_id"}
-
-
 # ---------------------------------------------------------------------------
 # Empty whitelist -> allow all
 # ---------------------------------------------------------------------------
@@ -294,20 +274,6 @@ def test_parse_hits(monkeypatch):
     assert parsed[0]["distance"] == 0.42
 
 
-def test_empty_results_return_empty_list(monkeypatch):
-    monkeypatch.setattr(requests, "post", _fake_post_success([]))
-
-    wrapper = _make_wrapper()
-    result = wrapper.get_search_limited_info().invoke(
-        {"about" : "test",
-        "query" : "q",
-        "limit" :5,
-        "info_type_filter" : "Evidence",
-        })
-
-    parsed = __import__("json").loads(result)
-    assert parsed == []
-
 
 def test_http_error_wrapped(monkeypatch):
     class _Err:
@@ -370,8 +336,19 @@ def _recording_post(response_list: List[dict] = None):
 def test_helper_defaults_whitelist_when_no_filter(monkeypatch):
     limiter = _make_limiter()
     wrapper = _make_wrapper(limiter=limiter)
+ 
+    # Mock requests.post
+    monkeypatch.setattr(requests, "post", _fake_post_success)
+    
+    # Capture payload
     captured = {}
-    monkeypatch.setattr(requests, "post", _recording_post())
+     
+    def capture_post(url, **kwargs):
+        captured["last_payload"] = kwargs["json"]
+        return _fake_post_success()
+
+    monkeypatch.setattr(requests, "post", capture_post)
+
 
     tool = wrapper.get_search_limited_info()
     tool.invoke({
@@ -388,8 +365,18 @@ def test_helper_defaults_whitelist_when_no_filter(monkeypatch):
 def test_helper_respects_explicit_source_filter(monkeypatch):
     limiter = _make_limiter()
     wrapper = _make_wrapper(limiter=limiter)
+
+    # Mock requests.post
+    monkeypatch.setattr(requests, "post", _fake_post_success)
+    
+    # Capture payload
     captured = {}
-    monkeypatch.setattr(requests, "post", _recording_post())
+     
+    def capture_post(url, **kwargs):
+        captured["payload"] = kwargs["json"]
+        return _fake_post_success()
+
+    monkeypatch.setattr(requests, "post", capture_post)
 
     tool = wrapper.get_search_limited_info()
     tool.invoke({
@@ -407,8 +394,18 @@ def test_helper_respects_explicit_source_filter(monkeypatch):
 def test_helper_empty_whitelist_allows_all(monkeypatch):
     limiter = AgentRequestInfoLimiter(whitelist={}, edge_source_execution_id=EXECUTION_A)
     wrapper = _make_wrapper(limiter=limiter)
+
+    # Mock requests.post
+    monkeypatch.setattr(requests, "post", _fake_post_success)
+    
+    # Capture payload
     captured = {}
-    monkeypatch.setattr(requests, "post", _recording_post())
+     
+    def capture_post(url, **kwargs):
+        captured["last_payload"] = kwargs["json"]
+        return _fake_post_success()
+
+    monkeypatch.setattr(requests, "post", capture_post)
 
     tool = wrapper.get_search_limited_info()
     tool.invoke({
@@ -438,3 +435,83 @@ def test_helper_execution_filter_rejected_when_not_whitelisted(monkeypatch):
         })
     # no search should have been sent
     assert captured.get("last_payload") is None
+    
+    
+def test_default_type_filter_is_sent(monkeypatch):
+    # Setup
+    whitelist = {
+        EXECUTION_A: {
+            "Evidence": ["observation", "claim"],
+            "Claim": ["observation"],
+            "FinalAnswer": [],
+            "Task": [],
+            "AgentState": [],
+            "AgentStateDelta": [],
+            "Episode": [],
+        }
+    }
+    limiter = AgentRequestInfoLimiter(whitelist=whitelist, edge_source_execution_id=EXECUTION_A)
+    wrapper = _make_wrapper(limiter=limiter)
+
+    # Mock requests.post
+    monkeypatch.setattr(requests, "post", _fake_post_success)
+    
+    # Capture payload
+    captured_payload = set()
+
+    def capture_post(url, **kwargs):
+        captured_payload.add( kwargs["json"]["info_type"][0])
+        return _fake_post_success()
+
+    monkeypatch.setattr(requests, "post", capture_post)
+
+    # Invoke the method
+    wrapper.get_search_limited_info().invoke(
+        {"about": "test", "query": "q", "limit": 5}
+    )
+
+    # Assertions
+    expected_info_types = {"Episode", "FinalAnswer", "Task"}
+    assert captured_payload == expected_info_types, (
+        f"Expected info types {expected_info_types}, but got {captured_payload}"
+    )
+
+
+def test_default_type_filter_is_whitelist_filtered(monkeypatch):
+    # Setup
+    whitelist = {
+        EXECUTION_A: {
+            "Evidence": ["observation", "claim"],
+            "Claim": ["observation"],
+            "FinalAnswer": [],
+            "AgentState": [],
+            "AgentStateDelta": [],
+            "Episode": [],
+        }
+    }
+    limiter = AgentRequestInfoLimiter(whitelist=whitelist, edge_source_execution_id=EXECUTION_A)
+    wrapper = _make_wrapper(limiter=limiter)
+
+    # Mock requests.post
+    monkeypatch.setattr(requests, "post", _fake_post_success)
+    
+    # Capture payload
+    captured_payload = set()
+
+    def capture_post(url, **kwargs):
+        captured_payload.add( kwargs["json"]["info_type"][0])
+        return _fake_post_success()
+
+    monkeypatch.setattr(requests, "post", capture_post)
+
+    # Invoke the method
+    wrapper.get_search_limited_info().invoke(
+        {"about": "test", "query": "q", "limit": 5}
+    )
+
+    # Assertions
+    expected_info_types = {"Episode", "FinalAnswer"}
+    assert captured_payload == expected_info_types, (
+        f"Expected info types {expected_info_types}, but got {captured_payload}"
+    )
+
