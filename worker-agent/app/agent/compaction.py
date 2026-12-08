@@ -22,6 +22,17 @@ from langchain_core.messages import (
 )
 
 
+def create_distill_llm(config: AgentRequest,  temp_adjust: float = 0.0) -> ChatOllama:
+    distill_llm = ChatOllama(
+        model=config.distillation_model,
+        base_url=config.base_url,
+        temperature=config.distillation_temp + temp_adjust,
+        num_ctx=config.distillation_num_ctx,
+        num_predict=config.distillation_num_predict,
+    )
+    return distill_llm.with_structured_output(AgentState)
+    
+    
 def _make_info(execution_id, start, end, type_1_label) -> InfoNode:
     return  InfoNode(id = f"{execution_id}_{type_1_label}_{end}",
                     execution_id=execution_id,
@@ -93,7 +104,7 @@ def get_distillation(config: AgentRequest,
     retry_notes: list[BaseMessage] = []
     
     agent_state_facts = None
-    for _ in range(3):
+    for attempt_number in range(3):
         try:
             agent_state_facts = distillation_llm.invoke(distillation_messages + retry_notes)
             if not isinstance(agent_state_facts, AgentState):
@@ -112,6 +123,12 @@ def get_distillation(config: AgentRequest,
             print(f"Raw model output (truncated): {raw_content[:300]}")
             retry_notes.append(HumanMessage(f"Last response failed validation: {exc}. Please try again."))
             agent_state_facts = None
+            distillation_llm = create_distill_llm(config, temp_adjust=(attempt_number*0.05)) #we probably should make this temp_adjust configurable
+            #the effect here, since the llm is initialized back in main.py
+            #is to cycle down on future failure
+            #the first iteration to experience failure, will up the temp, 
+            #if it fails again on a future iteration while temp is elevated
+            #that NEXT first failure will reset to configured temp
 
 
     if agent_state_facts is not None:
@@ -134,6 +151,7 @@ def get_distillation(config: AgentRequest,
             if new_delta is not None:
                 compact.summary_deltas.append(new_delta)
             compact.aggregation = apply_delta_to_aggregate(metrics, compact.aggregation, extended, new_delta)
+            #if delta has failed, the aggregate will just append the new state
             ingest_agent_state_aggregate(compact.aggregation, agent_state_aggregate_info)
 
         compact.aggregation_worker_projection = project_for_worker(compact.aggregation)

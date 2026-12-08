@@ -22,11 +22,11 @@ import json
 from agent.state_projection.projection_dispatcher import project_for_delta
 from langchain_core.messages import HumanMessage, SystemMessage, BaseMessage
 
-def create_delta_llm(config: AgentRequest) -> ChatOllama:
+def create_delta_llm(config: AgentRequest, temp_adjust: float = 0.0) -> ChatOllama:
     delta_llm = ChatOllama(
         model=config.distillation_delta_model,
         base_url=config.base_url,
-        temperature=config.distillation_temp,
+        temperature=config.distillation_temp+temp_adjust,
         num_ctx=config.distillation_num_ctx,
         num_predict=config.distillation_num_predict,
     ).with_structured_output(DistillationDelta)
@@ -59,7 +59,7 @@ def get_delta(config: AgentRequest, metrics: MetricsWrapper, info: InfoNode, com
     agent_state_delta = None
     
     retry_notes: list[BaseMessage] = []
-    for _ in range(3):
+    for attempt_number in range(3):
         agent_state_delta = None
         try:
             agent_state_delta = delta_llm.invoke(delta_messages)
@@ -76,9 +76,11 @@ def get_delta(config: AgentRequest, metrics: MetricsWrapper, info: InfoNode, com
             raw_content = str(agent_state_delta) if agent_state_delta else "(no response)"
             print(f"Raw model output (truncated): {raw_content[:300]}")
             retry_notes.append(HumanMessage(f"Last response failed validation: {exc}. Please try again."))
+            if attempt_number > 0:
+                delta_llm = create_delta_llm(config, temp_adjust=(attempt_number*0.05)) #we probably should make this temp_adjust configurable
 
     if agent_state_delta is None:
-        raise ValueError("delta extraction failed")
+        print("delta extraction giving up for this turn")
         
     return agent_state_delta
 
