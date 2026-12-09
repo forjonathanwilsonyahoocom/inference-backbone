@@ -5,16 +5,25 @@ from contracts.inference_contracts.agent_state_delta import DistillationDelta
 from contracts.inference_contracts.agent_state_extended import ExtendedAgentState
 from contracts.inference_contracts.worker_agent_request import AgentRequest
 from prompts.worker import DEFAULT_SYSTEM_PROMPT
+from prompts.adjudicator import ADJUDICATOR_PROMPT
+from prompts.knowledge import KNOWLEDGE_WORK_PROMPT
 
 # ---------------------------------------------------------------------------
 # 2) Materialization – replace every None with the implementation default
 # ---------------------------------------------------------------------------
 def materialize_agent_request(scaffold: AgentRequest) -> AgentRequest:
+    
+    default_prompt = DEFAULT_SYSTEM_PROMPT
+    if scaffold.mode == "knowledge_tools":
+        default_prompt = KNOWLEDGE_WORK_PROMPT
+    elif scaffold.mode == "adjudicator_tools":
+        default_prompt = ADJUDICATOR_PROMPT
+        
     return AgentRequest(
         request=scaffold.request,
         base_url=scaffold.base_url,
         mode=scaffold.mode,
-        system_message=scaffold.system_message if scaffold.system_message is not None else DEFAULT_SYSTEM_PROMPT,
+        system_message=scaffold.system_message if scaffold.system_message is not None else default_prompt,
         execution_id=scaffold.execution_id if scaffold.execution_id is not None else str(uuid7()),
         max_iterations=scaffold.max_iterations if scaffold.max_iterations is not None else 150,
         truncate_at=scaffold.truncate_at if scaffold.truncate_at is not None else 20_000, #this is a token estimate

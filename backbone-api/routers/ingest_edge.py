@@ -11,6 +11,22 @@ from typing import Dict
 
 ingest_edge_router = APIRouter()
 
+
+#placeholder
+def endpoints_exist(source_id, target_id) -> bool:
+    q = f"""
+    ASK {{
+      <{source_id}> a mem:InfoNode ; mem:deleted false .
+      <{target_id}> a mem:InfoNode ; mem:deleted false .
+      FILTER(<{source_id}> != <{target_id}>)
+    }}
+    """
+    # IMPORTANT: query explicit graph only, not inferred
+    # GraphDB will otherwise let owl:sameAs / reasoning fake an endpoint into existence
+    return graphdb.ask(q, explicit_only=True)
+    
+    
+    
 @ingest_edge_router.post("/ingest/edge", status_code=status.HTTP_201_CREATED)
 async def edge_ingest(payload: InfoEdge) -> Dict:
     """Ingest a InfoEdge.
