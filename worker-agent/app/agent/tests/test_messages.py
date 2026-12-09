@@ -71,8 +71,11 @@ def test_derive_message_list_with_tool_result_and_summary(mock_metrics: MetricsW
     
     assert isinstance(messages[0], SystemMessage)
     
-    # Assert summary is present in the HumanMessage
+    # Assert HumanMessage present
     assert isinstance(messages[1], HumanMessage)
+    
+    
+    # Assert summary is present in the Last Message
     assert "summary" in messages[-1].content
     
     # Assert the resulting message list contains the expected number of messages
