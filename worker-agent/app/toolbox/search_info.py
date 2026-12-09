@@ -50,8 +50,12 @@ str
         payload["instance_number"] = [instance_number_filter]
     if execution_id_filter is not None and len(execution_id_filter) > 0:
         payload["execution_id"] = [execution_id_filter]
+        
     if info_type_filter is not None and len(info_type_filter) > 0:
         payload["info_type"] = [info_type_filter]
+    else:
+        payload["info_type"] = ["FinalAnswer", "Task", "Episode"]
+        
     if source_type_filter is not None and len(source_type_filter) > 0:
         payload["source_type"] = [source_type_filter]
     try:
