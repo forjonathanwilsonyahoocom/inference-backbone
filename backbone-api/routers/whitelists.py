@@ -29,7 +29,7 @@ async def get_whitelist_from_proposed_relationships_grist(execution_id: str):
     if not evidence_dir.exists():
         return {"error": f"{WHITELIST_GRIST} directory not found"}
 
-    files = []
+    contents = []
     for file in evidence_dir.glob(f"{execution_id}_*.*"):
         if not file.is_file():
             continue
@@ -44,9 +44,11 @@ async def get_whitelist_from_proposed_relationships_grist(execution_id: str):
             isinstance(json_contents, dict)
             and json_contents.get("evidence_type") == WHITELIST_PROPOSAL
         ):
-            files.append(json_contents)  # Append json_contents instead if you want the parsed data
+            contents.append(json_contents)
 
-    return sorted(files)
+    return sorted(contents, key=lambda item: item.get("observed_at", ""))
+
+
 
 def lower_camel_to_snake(text: str) -> str:
     try:
