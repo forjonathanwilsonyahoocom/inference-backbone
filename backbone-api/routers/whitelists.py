@@ -106,7 +106,7 @@ async def whitelist_from_proposed_relationships(execution_id: str) -> list[dict]
         whitelist, description = wlb.build()
         
 
-        results.append({"whitelist" : whitelist, "description" :  whitelist})
+        results.append({"whitelist" : whitelist, "description" :  description})
         
     
     return results
