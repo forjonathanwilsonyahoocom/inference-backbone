@@ -19,7 +19,7 @@ def get_base_dir():
 
 # expected info_type and source_type for grist
 WHITELIST_GRIST = "evidence"
-WHITELIST_PROPOSAL = "proposed_relationship"
+WHITELIST_PROPOSAL = "propose_relationship"
 
 
 whitelist_router = APIRouter()
