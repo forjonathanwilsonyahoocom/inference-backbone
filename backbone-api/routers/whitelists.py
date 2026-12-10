@@ -8,7 +8,7 @@ import os
 import anyio
 from fastapi import APIRouter, HTTPException
 from util.sorting import sort_identifiers
-from projections.proposal_whitelist import WhitelistBuilder
+from projections.inference_contract.proposal_whitelist import WhitelistBuilder
 from contracts.inference_contracts.artifact_identifier import ArtifactId
 
 
