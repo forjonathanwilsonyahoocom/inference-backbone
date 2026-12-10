@@ -58,7 +58,7 @@ def create_llms(config: AgentRequest) -> Tuple[ChatOllama, ChatOllama]:
 def get_adjudicator_toolchain(config: AgentRequest, limiter: AgentRequestInfoLimiter, llm: ChatOllama) -> Tuple[dict, ChatOllama, List[Iteration]]:
     assess_result_wrapper = AssessResultWrapper(config)
     search_limited_info_wrapper = SearchLimitedInfoWrapper(limiter)
-    form_graph_edge_wrapper = FormGraphEdgeWrapper(config, limiter)
+    form_graph_edge_wrapper = FormGraphEdgeWrapper(limiter, config)
     TOOLS = [assess_result_wrapper.get_assess_result(), search_limited_info_wrapper.get_search_limited_info(), form_graph_edge_wrapper.get_form_graph_edge()]
     llm_with_tools = llm.bind_tools(TOOLS)
     TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
