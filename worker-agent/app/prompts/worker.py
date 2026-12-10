@@ -13,5 +13,7 @@ Use tools responsibly (e.g., read_file before editing, use `about` to focus comp
 You will receive user messages that may contain progressive summary of work.
 
 look for possible AGENTS.md files for details about architecture or testing
+
+you have local git access via `run_command` tool
 """
 

@@ -12,31 +12,22 @@ def build_where_filter(payload: SearchRequest) -> Optional[List[Filter]]:
     """Return a Weaviate WhereFilter that matches the optional metadata."""
     filters = []
 
-    if payload.execution_id:
-        filters.append(
-            Filter.by_property("execution_id").equal(payload.execution_id)
-        )
+    def add_in(property_name: str, values: Optional[Sequence]):
+        # None or [] means “don't filter on this property”
+        if values:
+            filters.append(
+                Filter.any_of([
+                    Filter.by_property(property_name).equal(value)
+                    for value in values
+                ])
+            )
 
-    if payload.info_type:
-        filters.append(
-            Filter.by_property("info_type").equal(payload.info_type)
-        )
-        
-    if payload.source_type:
-        filters.append(
-            Filter.by_property("source_type").equal(payload.source_type)
-        )
+    add_in("execution_id", payload.execution_id)
+    add_in("info_type", payload.info_type)
+    add_in("source_type", payload.source_type)
+    add_in("instance_number", payload.instance_number)
 
-    if payload.instance_number:
-        filters.append(
-            Filter.by_property("instance_number").equal(payload.instance_number)
-        )
-        
-    if not filters:
-        return None
-
-    # Combine with AND
-    return Filter.all_of(filters)
+    return Filter.all_of(filters) if filters else None
     
 
 search_router = APIRouter()

@@ -1,6 +1,6 @@
 from typing import Dict, List, Any, Optional
 from contracts.inference_contracts.agent_state_delta import ElementDelta, DeltaAction, DistillationDelta
-from contracts.inference_contracts.artifact_identifier import get_artifact_id_part, ArtifactIdPart
+from contracts.inference_contracts.artifact_identifier import ArtifactId
 from observability.metrics import MetricsWrapper
 from contracts.inference_contracts.agent_state_extended import (
     ExtendedAgentState,
@@ -9,9 +9,9 @@ from contracts.inference_contracts.agent_state_extended import (
 
 # Helper to find an item by ID within a specific section list
 #use the item id prefix as a section name match
-def _find_extended_item_by_id(aggregate: ExtendedAgentState, item_id: str) -> Optional[ExtendedAgentStateItem]:
+def _find_extended_item_by_id(aggregate: ExtendedAgentState, item_id: ArtifactId) -> Optional[ExtendedAgentStateItem]:
     if item_id is not None:
-        find_section = get_artifact_id_part(item_id, ArtifactIdPart.TYPE_2)
+        find_section = item_id.type_2
         if find_section is not None:
             for section, items in aggregate.state_parts.items():
                 if section.startswith(find_section[:4]):
@@ -41,8 +41,8 @@ def apply_delta_to_aggregate(metrics: MetricsWrapper,
                 target = _find_extended_item_by_id(aggregate, delta.prior_id)
                 source = _find_extended_item_by_id(aggregate, delta.latest_id)
                 
-                target_type = get_artifact_id_part(delta.prior_id, ArtifactIdPart.TYPE_2) if target is not None else delta.prior_id
-                source_type = get_artifact_id_part(delta.latest_id, ArtifactIdPart.TYPE_2) if source is not None else delta.latest_id
+                target_type = delta.prior_id.type_2 if target is not None else delta.prior_id
+                source_type = delta.latest_id.type_2 if source is not None else delta.latest_id
                     
                 if target and source:
                     metrics.emit(metrics.get_counter_message(f"distillation_{source_type}_{delta.action.value}_{target_type}", f"{section} state observed"))

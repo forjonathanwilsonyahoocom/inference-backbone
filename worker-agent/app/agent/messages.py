@@ -1,7 +1,7 @@
 #messages.py
 from observability.metrics import MetricsWrapper
 from langchain_ollama import ChatOllama
-from langchain_core.messages import ToolMessage, HumanMessage, SystemMessage
+from langchain_core.messages import ToolMessage, HumanMessage, SystemMessage, AIMessage
 from typing import Any, List
 from agent.models import Iteration, Compaction, ToolCallResultWrapper
 from contracts.inference_contracts.worker_agent_request import AgentRequest
@@ -216,8 +216,12 @@ tool result follows:\n"""
 
     permanent = [
         SystemMessage(content=config.system_message),
-        HumanMessage(content=f"{config.request}\n{summary}"),
+        HumanMessage(content=f"{config.request}"),
     ]
+    summary_messages=[]   
+    
+    if summary:
+        summary_messages.append(AIMessage(content=summary))
         
-    return compact, permanent + send_to_llm
+    return compact, permanent + send_to_llm + summary_messages
     

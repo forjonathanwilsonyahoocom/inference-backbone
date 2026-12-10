@@ -2,7 +2,6 @@ from fastapi import FastAPI
 
 app = FastAPI()
 
-
 from routers.health import health_router
 from routers.ingest_evidence import ingest_evidence_router
 from routers.ingest_edge import ingest_edge_router
@@ -16,6 +15,7 @@ from routers.ingest_task import ingest_task_router
 from routers.ingest_episode import ingest_episode_router
 from routers.ingest_agent_request import ingest_agent_request_router
 from routers.ingest_agent_state_aggregate import ingest_agent_state_aggregate_router
+from routers.search_graph import search_graph_router
 
 app = FastAPI()
 
@@ -32,3 +32,4 @@ app.include_router(ingest_agent_state_delta_router)
 app.include_router(ingest_episode_router)
 app.include_router(ingest_agent_request_router)
 app.include_router(ingest_agent_state_aggregate_router)
+app.include_router(search_graph_router)

@@ -8,7 +8,7 @@ from fastapi import FastAPI
 
 from agent.loop import run_agent
 from agent.models import materialize_agent_request, Iteration
-from contracts.inference_contracts.worker_agent_request import AgentRequest
+from contracts.inference_contracts.worker_agent_request import AgentRequest, AgentRequestExtended, AgentRequestInfoLimiter
 from observability.metrics import MetricsWrapper
 
 from toolbox.util import init_workspace
@@ -26,6 +26,9 @@ from toolbox.assess_result import AssessResultWrapper
 from toolbox.search_history import SearchHistoryWrapper
 from toolbox.search_info import search_info
 from toolbox.propose_relationship import propose_relationship
+from toolbox.search_limited_info import SearchLimitedInfoWrapper
+from toolbox.form_graph_edge import FormGraphEdgeWrapper
+
 
 from contracts.inference_contracts.agent_state import AgentState
 
@@ -51,6 +54,16 @@ def create_llms(config: AgentRequest) -> Tuple[ChatOllama, ChatOllama]:
         num_predict=config.distillation_num_predict,
     )
     return llm, distill_llm
+
+def get_adjudicator_toolchain(config: AgentRequest, limiter: AgentRequestInfoLimiter, llm: ChatOllama) -> Tuple[dict, ChatOllama, List[Iteration]]:
+    assess_result_wrapper = AssessResultWrapper(config)
+    search_limited_info_wrapper = SearchLimitedInfoWrapper(limiter)
+    form_graph_edge_wrapper = FormGraphEdgeWrapper(limiter, config)
+    TOOLS = [assess_result_wrapper.get_assess_result(), search_limited_info_wrapper.get_search_limited_info(), form_graph_edge_wrapper.get_form_graph_edge()]
+    llm_with_tools = llm.bind_tools(TOOLS)
+    TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
+    return TOOLS_BY_NAME, llm_with_tools, assess_result_wrapper.iterations
+
 
 def get_knowledge_toolchain(config: AgentRequest, llm: ChatOllama) -> Tuple[dict, ChatOllama, List[Iteration]]:
     assess_result_wrapper = AssessResultWrapper(config)
@@ -109,6 +122,33 @@ async def run_agent_endpoint(config: AgentRequest):
         distillation_llm=distill_llm_typed
     )
     return result
+
+
+@app.post("/run_with_limit")
+async def run_agent_endpoint_with_limiter(extended_config: AgentRequestExtended):
+
+    config = materialize_agent_request(extended_config.agent_request)
+    llm, distill_llm = create_llms(config)
+    distill_llm_typed = distill_llm.with_structured_output(AgentState)
+    if not config.mode == "adjudicator_tools":
+        raise ValueError("adjudicator_tools are required on this endpoint")
+    
+    tools, llm_with_tools, iteration_list = get_adjudicator_toolchain(config, extended_config.agent_request_info_limiter, llm)
+        
+    if config.verbose:
+        print(f"enabled tools: {tools}")
+        
+    METRICS.clear_counters()
+    result = run_agent(
+        metrics=METRICS,
+        config=config,
+        tools=tools,
+        full_thread_history = iteration_list,
+        llm_with_tools=llm_with_tools,
+        distillation_llm=distill_llm_typed
+    )
+    return result
+
 
 @app.get("/health")
 def health():

@@ -1,7 +1,7 @@
 import os
 import requests
 import json
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 
 from langchain.tools import tool
 from typing import List, Dict, Optional
@@ -20,7 +20,7 @@ class SearchHistoryWrapper:
         
     def get_search_history(self):
         @tool
-        def search_history(about: str, query: str, limit: int = 3, instance_number: int | None = None) -> str:
+        def search_history(about: str, query: str, limit: int = 3, instance_number: Optional[int] = None) -> str:
             """Search current thread history for tool result fragments, use when history compaction obscures information.
 
 Parameters
@@ -71,9 +71,9 @@ def search_history_function(about: str, query: str, limit: int, execution_id: st
         "info_type" : "Evidence",
     }
     if instance_number is not None:
-        payload["instance_number"] = instance_number
+        payload["instance_number"] = [instance_number]
     if execution_id:
-        payload["execution_id"] = execution_id
+        payload["execution_id"] = [execution_id]
     try:
         resp = requests.post("http://backbone-api:8000/search/info", json=payload, timeout=10)
         resp.raise_for_status()
@@ -88,9 +88,9 @@ def search_history_function(about: str, query: str, limit: int, execution_id: st
                               
             filtered.append(compressed_hit)
         
-        return json.dumps(resp.json(), ensure_ascii=False, indent=2)
+        return json.dumps(filtered, ensure_ascii=False, indent=2)
     except Exception as e:
-        return json.dumps([{"error": str(e)}], ensure_ascii=False, indent=2)
+        raise ValueError(f"search history failed {e}") from e
         
 
 def compress_search_history(result: Any, limit: int) -> str:

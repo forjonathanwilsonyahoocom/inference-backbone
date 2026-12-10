@@ -71,15 +71,18 @@ def test_derive_message_list_with_tool_result_and_summary(mock_metrics: MetricsW
     
     assert isinstance(messages[0], SystemMessage)
     
-    # Assert summary is present in the HumanMessage
+    # Assert HumanMessage present
     assert isinstance(messages[1], HumanMessage)
-    assert "summary" in messages[1].content
+    
+    
+    # Assert summary is present in the Last Message
+    assert "summary" in messages[-1].content
     
     # Assert the resulting message list contains the expected number of messages
     # Structure: [SystemMessage, HumanMessage (with summary), ToolMessage (from tool_call_result), ModelResponse (from iteration)]
     # Since we added the model response last in the loop (and reversed it), and ToolMessage first
     # The final list should contain SystemMessage, HumanMessage, ToolMessage, ModelResponse
-    assert len(messages) == 4 
+    assert len(messages) == 5 
     
     
     assert messages[2] == mock_model_response

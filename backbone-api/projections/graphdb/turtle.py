@@ -20,6 +20,7 @@ import httpx
 from rdflib import RDF, Graph, Literal, Namespace, URIRef
 from rdflib.term import Identifier
 from typing import Callable, Optional, Tuple, Type, List, Any
+from contracts.inference_contracts.artifact_identifier import camelcase
 from contracts.inference_contracts.info import InfoContainer
 from clients.graphdb_client import post_turtle
 from datetime import datetime
@@ -41,14 +42,6 @@ FieldMappingEntry = Tuple[str, URIRef, Optional[Callable[[object], object]]]
 
 FieldMapping = List[FieldMappingEntry]
 
-def _camelcase(s: str) -> str:
-    """makes lowerCamelCase from snake_case
-    """
-    parts = []
-    for i, part in enumerate(s.split("_")):
-        parts += [part.capitalize() if i > 0 else part]
-    return "".join(parts)
-
 DEFAULT_TYPE_TRANSFORMS = {
     datetime: lambda d: d.isoformat(),
     # add more if you need them
@@ -62,7 +55,7 @@ DEFAULT_TYPE_PREDICATE_PREFIX = {
 def field_mapping_from_model(
     model_cls: Type[BaseModel],
     namespace: Namespace,
-    nested_path_prefix: str = "", #use when accessing nested object values eg InfoContainer sections
+    nested_path_prefix: str = "", #use when accessing nested object values eg InfoContainer sections, ends with a "."
     default_predicate_prefix: str = "has", 
 ) -> FieldMapping:
     """
@@ -81,7 +74,7 @@ def field_mapping_from_model(
             prefix = DEFAULT_TYPE_PREDICATE_PREFIX.get(t, None) 
             if prefix is None:
                 prefix = default_predicate_prefix
-            predicate = namespace[_camelcase(f"{prefix}{'_' if len(prefix) > 0 else ''}{field_name}")]
+            predicate = namespace[camelcase(f"{prefix}{'_' if len(prefix) > 0 else ''}{field_name}")]
         else:
             predicate = namespace[predicate]
         
@@ -89,19 +82,33 @@ def field_mapping_from_model(
         if transform is None:
             transform = DEFAULT_TYPE_TRANSFORMS.get(t, None)
 
-        mapping.append((f"{nested_path_prefix}.{field_name}", predicate, transform))
+        mapping.append((f"{nested_path_prefix}{field_name}", predicate, transform))
 
     return mapping
     
-
 def get_nested_attr(obj, path: str, default=None):
-    for name in path.split("."):
-        if obj is None:
-            return default
-        obj = getattr(obj, name, default)
+    """Traverse a dotted path against a pydantic model / container.
+
+    The path's first segment names an attribute on ``obj``; any further
+    segments index into the resulting value, which may be a dict, list or
+    another object. This lets ``values.values`` read the ``values`` field
+    and then the ``values`` key of the list it holds.
+    """
+    segments = path.split(".")
+    obj = getattr(obj, segments[0], default)
+    if obj is default:
+        return default
+    for segment in segments[1:]:
+        if isinstance(obj, dict):
+            obj = obj.get(segment, default)
+        elif isinstance(obj, (list, tuple)) and segment.isdigit():
+            obj = obj[int(segment)]
+        else:
+            obj = getattr(obj, segment, default)
         if obj is default:
             return default
     return obj
+
     
 def build_node_turtle(
     graph: Graph,
@@ -179,7 +186,7 @@ async def write_object_to_graphdb(
     knowing how to project to turtle first.
     """
     if isinstance(thing, InfoContainer):
-        mapping = field_mapping_from_model(thing.info, EX, "info") + field_mapping_from_model(thing.contains, EX, "contains")
+        mapping = field_mapping_from_model(thing.info, EX, "info.") + field_mapping_from_model(thing.contains, EX, "contains.")
         type_name = thing.contains.__class__.__name__
     else:
         mapping = field_mapping_from_model(thing, EX) 

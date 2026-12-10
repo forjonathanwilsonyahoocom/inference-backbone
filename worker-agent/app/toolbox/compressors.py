@@ -23,6 +23,8 @@ from toolbox.analyze_workspace import compress_analyze_workspace
 from toolbox.read_file import compress_read_file
 from toolbox.search_info import compress_search_info
 from toolbox.propose_relationship import compress_propose_relationship
+from toolbox.form_graph_edge import compress_form_graph_edge
+from toolbox.search_limited_info import compress_search_limited_info
 from agent.models import Iteration, ToolCallResultWrapper
 from contracts.inference_contracts.worker_agent_request import AgentRequest
 
@@ -48,6 +50,8 @@ COMPRESSORS: Dict[str, Callable[[Any, int], Any]] = {
     "analyze_workspace" : compress_analyze_workspace,
     "search_info" : compress_search_info,
     "propose_relationship" : compress_propose_relationship,
+    "form_graph_edge" : compress_form_graph_edge,
+    "search_limited_info" : compress_search_limited_info,
 }
 
 # Helper to get a compressor or identity
