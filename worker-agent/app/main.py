@@ -159,9 +159,9 @@ async def run_agent_endpoint_with_limiter(extended_config: AgentRequestExtended)
     config = materialize_agent_request(extended_config.agent_request)
     llm, distill_llm = create_llms(config)
     distill_llm_typed = distill_llm.with_structured_output(AgentState)
-    if  config.mode == "adjudicator_tools"
+    if  config.mode == "adjudicator_tools":
         tools, llm_with_tools, iteration_list = get_adjudicator_toolchain(config, extended_config.agent_request_info_limiter, llm)
-    elif  config.mode == "context_expansion_tools"
+    elif  config.mode == "context_expansion_tools":
         tools, llm_with_tools, iteration_list = get_context_expansion_toolchain(config, extended_config.agent_request_info_limiter, llm)
     else:
         raise Exception(f"unexpected config.mode {config.mode }")
