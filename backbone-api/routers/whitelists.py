@@ -137,8 +137,10 @@ async def whitelist_from_task_for_context_expansion(payload: TextRequest) -> dic
         wlb.allow_info_type(execution_id, "AgentState", None)
         wlb.add_description(f"execution_id {execution_id} seems to have some related context")
 
-    
-    return wlb.build_for_context_expansion
+    whitelist, description = wlb.build_for_context_expansion()
+        
+        
+    return {"whitelist" : whitelist, "description" :  description}
         
         
         
