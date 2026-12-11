@@ -1,6 +1,11 @@
-from typing import Optional, List, Tuple, Dict
+from typing import Optional, List, Tuple, Dict, Literal
 from pydantic import BaseModel
 
+AgentToolKit = Literal["worker_tools", 
+                       "knowledge_tools", 
+                       "adjudicator_tools",
+                       "context_expansion_tools",
+                       ]
 # ---------------------------------------------------------------------------
 # 1) Scaffold – full shape, but only request, base_url and mode are required
 #    Every other field is Optional (defaults to None)
@@ -8,7 +13,7 @@ from pydantic import BaseModel
 class AgentRequest(BaseModel):
     request: str                    # ← required
     base_url: str                   # ← required
-    mode: str                       # ← required
+    mode: AgentToolKit              # ← required
     system_message: Optional[str] = None
     execution_id: Optional[str] = None
     max_iterations: Optional[int] = 150
