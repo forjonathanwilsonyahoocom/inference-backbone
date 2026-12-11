@@ -120,7 +120,7 @@ async def whitelist_from_task_for_context_expansion(payload: TextRequest) -> dic
     executions_to_allow = set()
 
     for idx, raw_chunk in enumerate(raw_chunks):
-        search_for = SearchRequest(query=raw_chunk, info_type="Task")
+        search_for = SearchRequest(query=raw_chunk, info_type=["Task"])
         results = await perform_embedding_search(search_for)
 
         for result in results:
