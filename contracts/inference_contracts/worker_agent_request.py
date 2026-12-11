@@ -1,6 +1,11 @@
-from typing import Optional, List, Tuple, Dict
+from typing import Optional, List, Tuple, Dict, Literal
 from pydantic import BaseModel
 
+AgentToolKit = Literal["worker_tools", 
+                       "knowledge_tools", 
+                       "adjudicator_tools",
+                       "context_expansion_tools",
+                       ]
 # ---------------------------------------------------------------------------
 # 1) Scaffold – full shape, but only request, base_url and mode are required
 #    Every other field is Optional (defaults to None)
@@ -8,25 +13,24 @@ from pydantic import BaseModel
 class AgentRequest(BaseModel):
     request: str                    # ← required
     base_url: str                   # ← required
-    mode: str                       # ← required
+    mode: AgentToolKit              # ← required
     system_message: Optional[str] = None
     execution_id: Optional[str] = None
-    max_iterations: Optional[int] = None
-    truncate_at: Optional[int] = None
-    distill_at: Optional[int] = None
-    compression_tiers: Optional[List[Tuple[int, int]]] = None
-    compression_adjust_by_utility: Optional[float] = None
-    worker_model: Optional[str] = None
-    worker_temp: Optional[float] = None
-    worker_num_ctx: Optional[int] = None
-    worker_num_predict:  Optional[int] = None
-    distillation_model: Optional[str] = None
-    distillation_temp: Optional[float] = None
-    distillation_num_ctx: Optional[int] = None
-    distillation_num_predict:  Optional[int] = None
-    distillation_delta_model: Optional[str] = None
-    verbose: Optional[bool] = None
-
+    max_iterations: Optional[int] = 150
+    truncate_at: Optional[int] = 20_000
+    distill_at: Optional[int] = 2_000
+    compression_tiers: Optional[List[Tuple[int, int]]] = [(10, 2000), (5, 5000), (3, 10000)] #this is a char count
+    compression_adjust_by_utility: Optional[float] = 1.2
+    worker_model: Optional[str] = "gpt-oss:20b"
+    worker_temp: Optional[float] = 0.8
+    worker_num_ctx: Optional[int] = 40_960
+    worker_num_predict:  Optional[int] = 10_000
+    distillation_model: Optional[str] = "llama3.2:3b"
+    distillation_temp: Optional[float] = 0.8
+    distillation_num_ctx: Optional[int] = 10000
+    distillation_num_predict:  Optional[int] = 5000
+    distillation_delta_model: Optional[str] = "llama3.2:3b"
+    verbose: Optional[bool] = False
 
 class AgentRequestInfoLimiter(BaseModel):
     """

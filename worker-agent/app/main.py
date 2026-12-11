@@ -55,11 +55,28 @@ def create_llms(config: AgentRequest) -> Tuple[ChatOllama, ChatOllama]:
     )
     return llm, distill_llm
 
+
+def get_context_expansion_toolchain(config: AgentRequest, limiter: AgentRequestInfoLimiter, llm: ChatOllama) -> Tuple[dict, ChatOllama, List[Iteration]]:
+    assess_result_wrapper = AssessResultWrapper(config)
+    search_limited_info_wrapper = SearchLimitedInfoWrapper(limiter)
+    form_graph_edge_wrapper = FormGraphEdgeWrapper(limiter, config)
+    TOOLS = [analyze_workspace, 
+             list_files,
+             read_file,
+             search_file,
+             assess_result_wrapper.get_assess_result(), 
+             search_limited_info_wrapper.get_search_limited_info()]
+    llm_with_tools = llm.bind_tools(TOOLS)
+    TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
+    return TOOLS_BY_NAME, llm_with_tools, assess_result_wrapper.iterations
+
 def get_adjudicator_toolchain(config: AgentRequest, limiter: AgentRequestInfoLimiter, llm: ChatOllama) -> Tuple[dict, ChatOllama, List[Iteration]]:
     assess_result_wrapper = AssessResultWrapper(config)
     search_limited_info_wrapper = SearchLimitedInfoWrapper(limiter)
     form_graph_edge_wrapper = FormGraphEdgeWrapper(limiter, config)
-    TOOLS = [assess_result_wrapper.get_assess_result(), search_limited_info_wrapper.get_search_limited_info(), form_graph_edge_wrapper.get_form_graph_edge()]
+    TOOLS = [assess_result_wrapper.get_assess_result(),
+             search_limited_info_wrapper.get_search_limited_info(), 
+             form_graph_edge_wrapper.get_form_graph_edge()]
     llm_with_tools = llm.bind_tools(TOOLS)
     TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
     return TOOLS_BY_NAME, llm_with_tools, assess_result_wrapper.iterations
@@ -67,7 +84,9 @@ def get_adjudicator_toolchain(config: AgentRequest, limiter: AgentRequestInfoLim
 
 def get_knowledge_toolchain(config: AgentRequest, llm: ChatOllama) -> Tuple[dict, ChatOllama, List[Iteration]]:
     assess_result_wrapper = AssessResultWrapper(config)
-    TOOLS = [assess_result_wrapper.get_assess_result(), search_info, propose_relationship]
+    TOOLS = [assess_result_wrapper.get_assess_result(),
+             search_info, 
+             propose_relationship]
     llm_with_tools = llm.bind_tools(TOOLS)
     TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
     return TOOLS_BY_NAME, llm_with_tools, assess_result_wrapper.iterations
@@ -76,8 +95,18 @@ def get_knowledge_toolchain(config: AgentRequest, llm: ChatOllama) -> Tuple[dict
 def get_toolchain(config: AgentRequest, llm: ChatOllama) -> Tuple[dict, ChatOllama, List[Iteration]]:
     assess_result_wrapper = AssessResultWrapper(config)
     search_history_wrapper = SearchHistoryWrapper(config)
-    TOOLS = [analyze_workspace, list_files, read_file, write_file, edit_file,
-             search_file, search_history_wrapper.get_search_history(), assess_result_wrapper.get_assess_result(), run_command, web_search, web_fetch, run_in_workspace]
+    TOOLS = [analyze_workspace, 
+             list_files, 
+             read_file, 
+             write_file, 
+             edit_file,
+             search_file, 
+             search_history_wrapper.get_search_history(), 
+             assess_result_wrapper.get_assess_result(), 
+             run_command, 
+             web_search, 
+             web_fetch, 
+             run_in_workspace]
     llm_with_tools = llm.bind_tools(TOOLS)
     TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
     return TOOLS_BY_NAME, llm_with_tools, assess_result_wrapper.iterations
@@ -130,10 +159,12 @@ async def run_agent_endpoint_with_limiter(extended_config: AgentRequestExtended)
     config = materialize_agent_request(extended_config.agent_request)
     llm, distill_llm = create_llms(config)
     distill_llm_typed = distill_llm.with_structured_output(AgentState)
-    if not config.mode == "adjudicator_tools":
-        raise ValueError("adjudicator_tools are required on this endpoint")
-    
-    tools, llm_with_tools, iteration_list = get_adjudicator_toolchain(config, extended_config.agent_request_info_limiter, llm)
+    if  config.mode == "adjudicator_tools":
+        tools, llm_with_tools, iteration_list = get_adjudicator_toolchain(config, extended_config.agent_request_info_limiter, llm)
+    elif  config.mode == "context_expansion_tools":
+        tools, llm_with_tools, iteration_list = get_context_expansion_toolchain(config, extended_config.agent_request_info_limiter, llm)
+    else:
+        raise Exception(f"unexpected config.mode {config.mode }")
         
     if config.verbose:
         print(f"enabled tools: {tools}")

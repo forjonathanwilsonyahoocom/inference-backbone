@@ -10,7 +10,9 @@ from fastapi import APIRouter, HTTPException
 from util.sorting import sort_identifiers
 from projections.inference_contract.proposal_whitelist import WhitelistBuilder
 from contracts.inference_contracts.artifact_identifier import ArtifactId
-
+from contracts.general_contracts.comms import TextRequest, SearchRequest
+from util.chunker import chunk_text
+from routers.search import perform_embedding_search
 
 # Base directory where artifacts are stored
 def get_base_dir():
@@ -111,5 +113,34 @@ async def whitelist_from_proposed_relationships(execution_id: str) -> list[dict]
     
     return results
         
-    
 
+@whitelist_router.post("/whitelist/context_expansion")
+async def whitelist_from_task_for_context_expansion(payload: TextRequest) -> dict:
+    raw_chunks = chunk_text(payload.text)
+    executions_to_allow = set()
+
+    for idx, raw_chunk in enumerate(raw_chunks):
+        search_for = SearchRequest(query=raw_chunk, info_type=["Task"])
+        results = await perform_embedding_search(search_for)
+
+        for result in results:
+            # Filter by distance
+            if result["distance"] <= 0.4:
+                # Add execution_id to the set
+                execution_id = result["properties"].get("execution_id")
+                if execution_id:
+                    executions_to_allow.add(execution_id)     
+
+    wlb = WhitelistBuilder()
+
+    for execution_id in executions_to_allow:
+        wlb.allow_info_type(execution_id, "AgentState", None)
+        wlb.add_description(f"execution_id {execution_id} seems to have some related context")
+
+    whitelist, description = wlb.build_for_context_expansion()
+        
+        
+    return {"whitelist" : whitelist, "description" :  description}
+        
+        
+        

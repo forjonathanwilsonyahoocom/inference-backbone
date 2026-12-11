@@ -7,6 +7,7 @@ from contracts.inference_contracts.worker_agent_request import AgentRequest
 from prompts.worker import DEFAULT_SYSTEM_PROMPT
 from prompts.adjudicator import ADJUDICATOR_PROMPT
 from prompts.knowledge import KNOWLEDGE_WORK_PROMPT
+from prompts.context_expander import CONTEXT_EXPANSION_PROMPT
 
 # ---------------------------------------------------------------------------
 # 2) Materialization – replace every None with the implementation default
@@ -18,6 +19,8 @@ def materialize_agent_request(scaffold: AgentRequest) -> AgentRequest:
         default_prompt = KNOWLEDGE_WORK_PROMPT
     elif scaffold.mode == "adjudicator_tools":
         default_prompt = ADJUDICATOR_PROMPT
+    elif scaffold.mode == "context_expansion_tools":
+        default_prompt = CONTEXT_EXPANSION_PROMPT
         
     return AgentRequest(
         request=scaffold.request,

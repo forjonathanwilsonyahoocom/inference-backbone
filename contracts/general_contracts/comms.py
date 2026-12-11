@@ -22,3 +22,5 @@ class SearchGraphRequest(BaseModel):
     limit: int = 8
     seed_ids: List[str]
 
+class TextRequest(BaseModel):
+    text: str
