@@ -19,7 +19,7 @@ class AgentRequest(BaseModel):
     max_iterations: Optional[int] = 150
     truncate_at: Optional[int] = 20_000
     distill_at: Optional[int] = 2_000
-    compression_tiers: Optional[List[Tuple[int, int]]] =  [(10, 2000), (5, 5000), (3, 10000)], #this is a char count
+    compression_tiers: Optional[List[Tuple[int, int]]] = [(10, 2000), (5, 5000), (3, 10000)] #this is a char count
     compression_adjust_by_utility: Optional[float] = 1.2
     worker_model: Optional[str] = "gpt-oss:20b"
     worker_temp: Optional[float] = 0.8
