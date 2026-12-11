@@ -114,7 +114,7 @@ async def whitelist_from_proposed_relationships(execution_id: str) -> list[dict]
     return results
         
 
-@whitelist_router.get("/whitelist/context_expansion")
+@whitelist_router.post("/whitelist/context_expansion")
 async def whitelist_from_task_for_context_expansion(payload: TextRequest) -> dict:
     raw_chunks = chunk_text(payload.text)
     executions_to_allow = set()
