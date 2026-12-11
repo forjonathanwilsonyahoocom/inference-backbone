@@ -32,24 +32,27 @@ def build_where_filter(payload: SearchRequest) -> Optional[List[Filter]]:
 
 search_router = APIRouter()
 
-@search_router.post("/search/info")
-async def info_search(payload: SearchRequest) -> List[Dict]:
+
+async def perform_embedding_search(search_request: SearchRequest) -> List[Dict]:
     embedding_provider = OllamaEmbeddingProvider()
     weaviate_client = get_weaviate_client()
     try:
         collection = weaviate_client.collections.use("InfoChunk")
-        query_vector = await embedding_provider.embed(payload.query)
-
+        query_vector = await embedding_provider.embed(search_request.query)
+        filters = build_where_filter(search_request)
         results = collection.query.near_vector(
             near_vector=query_vector,
-            limit=payload.limit,
+            limit=search_request.limit,
             return_metadata=MetadataQuery(distance=True),
-            filters=build_where_filter(payload),
+            filters=filters,
         )
-
         return [
             {"properties": art.properties, "distance": art.metadata.distance}
             for art in results.objects
         ]
     finally:
         weaviate_client.close()
+
+@search_router.post("/search/info")
+async def info_search(payload: SearchRequest) -> List[Dict]:
+    return await perform_embedding_search(payload)
