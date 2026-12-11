@@ -60,12 +60,12 @@ def get_context_expansion_toolchain(config: AgentRequest, limiter: AgentRequestI
     assess_result_wrapper = AssessResultWrapper(config)
     search_limited_info_wrapper = SearchLimitedInfoWrapper(limiter)
     form_graph_edge_wrapper = FormGraphEdgeWrapper(limiter, config)
-     TOOLS = [analyze_workspace, 
-              list_files,
-              read_file,
-              search_file,
-              assess_result_wrapper.get_assess_result(), 
-              search_limited_info_wrapper.get_search_limited_info()]
+    TOOLS = [analyze_workspace, 
+             list_files,
+             read_file,
+             search_file,
+             assess_result_wrapper.get_assess_result(), 
+             search_limited_info_wrapper.get_search_limited_info()]
     llm_with_tools = llm.bind_tools(TOOLS)
     TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
     return TOOLS_BY_NAME, llm_with_tools, assess_result_wrapper.iterations
