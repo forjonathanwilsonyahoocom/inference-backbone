@@ -10,8 +10,9 @@ from prometheus_client import start_http_server
 from langchain_ollama import ChatOllama
 from agent.telemetry import fetch_events, get_full_trace_file_names, assemble_report_from_files, ingest_episode
 from agent.episode import extract_episode
+from agent.materialize_structured import extract_structured
 
-from typing import List
+from typing import List, Optional
 from agent.loop import handle_claims_extraction, handle_validation
 from contracts.general_contracts.text_analysis import ReportForEpisodeExtraction
 from contracts.inference_contracts.episode import Episode
@@ -67,12 +68,31 @@ class EpisodeRequest(BaseModel):
     model_context: int = None
     model_temp: float = None
     base_url: str = None
-    
+
+class MaterializeStructured(BaseModel):
+    model: Optional[str]
+    temp: Optional[float]
+    num_ctx: Optional[int]
+    num_predict: Optional[int]
+    prompt: Optional[str]
+    type_name: str
+    text: str
+
 app = FastAPI()
 
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.post("/materialize/structured")
+async def make_episode_from_report(req: MaterializeStructured):
+
+    result = await extract_structured(
+        metrics=METRICS,
+        req = req
+    )
+    return result
 
 @app.post("/extract_claims")
 async def extract_claims(req: ClaimsRequest):
