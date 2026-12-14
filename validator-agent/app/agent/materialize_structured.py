@@ -3,11 +3,13 @@ from langchain_ollama import ChatOllama
 from contracts.inference_contracts.episode import Episode
 from observability.metrics import MetricsWrapper
 from langchain_core.messages import SystemMessage, HumanMessage
+from prompts.episode import EPISODE_PROMPT
+
 
 # Registry for type-specific configurations
 TYPE_REGISTRY: Dict[str, Dict[str, Any]] = {
     "episode": {
-        "prompt": "Episode Prompt Text",
+        "prompt": EPISODE_PROMPT,
         "model": "gpt-oss:20b",
         "temp": 0.8,
         "num_ctx": 40_960,
@@ -63,15 +65,14 @@ async def extract_structured(metrics: MetricsWrapper,
         HumanMessage(content=req.text)
     ]
     
-    result = None
+    response = None
     last_error = None
     
     for attempt in range(3):
         try:
             # Adjust temperature for each retry
             llm = get_llm_client(type_config).with_structured_output(type_config["type"])
-            
-            print(llm)
+ 
             response = await llm.ainvoke(messages)
             if not isinstance(response, type_config["type"]):
                 raise ValueError(f"Expected a {type_config['type'].__name__} object, got {type(response).__name__}")
@@ -79,13 +80,12 @@ async def extract_structured(metrics: MetricsWrapper,
             metrics.emit(operation_metric_labeler({"operation": f" {type_config['type'].__name__} extraction successful"}))
             return response
         except Exception as exc:
-            print(exc)
             current_temp = initial_temp + (attempt * 0.05)
             type_config["temp"] = current_temp
             metrics.emit(failure_metric_labeler({"failure": "parsing error"}))
             last_error = str(exc)
     
-    if result is None:
+    if response is None:
         metrics.emit(failure_metric_labeler({"failure": f"could not extract  {type_config['type'].__name__} information"}))
         print(f"Extraction of  {type_config['type'].__name__} failed after retries: {last_error}")
     
