@@ -7,7 +7,7 @@ name = "validator-agent"
 version = "0.1.0"
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = ["pytest", "pytest-asyncio"]
 
 [tool.setuptools]
 package-dir = {"" = "app"}
