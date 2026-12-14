@@ -6,7 +6,10 @@ from observability.metrics import MetricsWrapper
 from langchain_core.messages import SystemMessage, HumanMessage
 from prompts.episode import EPISODE_PROMPT
 from prompts.mission_context import MISSION_CONTEXT
+import os
 
+
+default_base_url = os.getenv("OLLAMA_URL", "http://10.42.0.192:11434")
 
 # Registry for type-specific configurations
 TYPE_REGISTRY: Dict[str, Dict[str, Any]] = {
@@ -36,7 +39,7 @@ def get_llm_client(config: Dict[str, Any]) -> ChatOllama:
     num_ctx = config.get("num_ctx", 32_768)
     num_predict = config.get("num_predict", 5_000)
     
-    return ChatOllama(model=model, temperature=temp, max_tokens=num_ctx, num_return_sequences=num_predict)
+    return ChatOllama(model=model, base_url=default_base_url, temperature=temp, max_tokens=num_ctx, num_return_sequences=num_predict)
 
 
 async def extract_structured(metrics: MetricsWrapper, 
