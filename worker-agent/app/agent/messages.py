@@ -33,7 +33,6 @@ def tool_tokens(wrapper: ToolCallResultWrapper,
 
 def deduped_distillation(config: AgentRequest,
                        metrics: MetricsWrapper, 
-                       distillation_llm: ChatOllama, 
                        compact: Compaction, 
                        history: List[Iteration],
                        all_the_way_to_end: bool = True) -> (Compaction, str):
@@ -210,7 +209,7 @@ tool result follows:\n"""
             
     send_to_llm.reverse()
     
-    compact, summary = deduped_distillation(config, metrics, distillation_llm, compact, history, False)
+    compact, summary = deduped_distillation(config, metrics, compact, history, False)
     metrics.emit(summary_gauge(live_total + estimate_tokens(summary)))    
 
     permanent = [

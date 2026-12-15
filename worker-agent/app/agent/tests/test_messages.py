@@ -25,7 +25,7 @@ def mock_llm():
     # Use a simple mock object for ChatOllama
     return type('ChatOllama', (object,), {})()
 
-def test_derive_message_list_with_tool_result_and_summary(mock_metrics: MetricsWrapper, mock_config: AgentRequest, mock_llm: ChatOllama):
+def test_derive_message_list_with_tool_result_and_summary(mock_metrics: MetricsWrapper, mock_config: AgentRequest):
     """
     Tests derive_message_list with a history containing a tool call result
     and verifies summary and message list structure.
@@ -65,7 +65,7 @@ def test_derive_message_list_with_tool_result_and_summary(mock_metrics: MetricsW
     history: List[Iteration] = [mock_iteration]
     
     # 3. Run the function
-    compact, messages = derive_message_list(mock_config, mock_metrics, mock_llm, mock_compaction, history)
+    compact, messages = derive_message_list(mock_config, mock_metrics, mock_compaction, history)
     
     # 4. Assertions
     

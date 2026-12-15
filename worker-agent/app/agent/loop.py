@@ -153,7 +153,7 @@ def run_agent(
                 llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
                 retry_notes.append(HumanMessage(f"Last response failed tool-call parsing: {e}. Return tool calls, or a final string answer as content only."))
         else:
-            current_compaction, distillation = deduped_distillation(config, metrics, distillation_llm, current_compaction, full_thread_history)
+            current_compaction, distillation = deduped_distillation(config, metrics, current_compaction, full_thread_history)
             
             return {"condition": "model failed after 10 retries", 
                     "final_response": getattr(response, "content", "failure after retries"),
@@ -176,7 +176,7 @@ def run_agent(
         # The model is finished when it returns content and no tool calls.
         if len(tool_calls) == 0:
             ingest_final_answer(config.execution_id, response.content, config.worker_model)
-            current_compaction, distillation = deduped_distillation(config, metrics, distillation_llm, current_compaction, full_thread_history)
+            current_compaction, distillation = deduped_distillation(config, metrics, current_compaction, full_thread_history)
             metrics.emit(operation_metric_labeler({"operation" : "completed"}))
             return {"condition" : "no tool calls",
                     "final_response": response.content,
@@ -288,7 +288,7 @@ def run_agent(
             
 
     metrics.emit(operation_metric_labeler({"operation" : "ran out of turns"}))
-    current_compaction, distillation = deduped_distillation(config, metrics, distillation_llm, current_compaction, full_thread_history)
+    current_compaction, distillation = deduped_distillation(config, metrics, current_compaction, full_thread_history)
            
     return {"condition" : f"Agent stopped after {config.max_iterations} iterations. The workspace may contain partial results.",
             "final_response": response.content,

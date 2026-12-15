@@ -121,7 +121,6 @@ async def run_agent_endpoint(config: AgentRequest):
         config=config,
         tools=tools,
         full_thread_history = iteration_list,
-        distillation_llm=create_distill_llm(config),
     )
     return result
 
@@ -147,7 +146,6 @@ async def run_agent_endpoint_with_limiter(extended_config: AgentRequestExtended)
         config=config,
         tools=tools,
         full_thread_history = iteration_list,
-        distillation_llm=create_distill_llm(config),
     )
     return result
 
