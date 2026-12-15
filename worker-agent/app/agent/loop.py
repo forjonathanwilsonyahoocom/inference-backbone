@@ -1,6 +1,6 @@
 import os
 from observability.metrics import MetricsWrapper
-from typing import Any, List, Optional, Dict
+from typing import Any, List, Optional, Dict, Tuple
 from pydantic import BaseModel
 from ollama import ResponseError 
 from agent.messages import derive_message_list, deduped_distillation
@@ -18,15 +18,38 @@ from agent.telemetry import ingest_tool_event, ToolEvent
 from toolbox.util import SIDE_EFFECT_TOOLS
 
 
+def create_worker_llm(config: AgentRequest, temp_adjust: float = 0.0) -> ChatOllama:
+    """Build the worker LLM from the ``worker_*`` config fields.
+
+    Mirrors :func:`compaction.create_distill_llm` (which builds the
+    distillation client) so that the LLM can be owned by the agent loop and
+    rebuilt on failure/stagnation. Unlike the distillation client this one is
+    the main tool user and is *not* wrapped with ``.with_structured_output``.
+    """
+    llm = ChatOllama(
+        model=config.worker_model,
+        base_url=config.base_url,
+        temperature=config.worker_temp + temp_adjust,
+        num_ctx=config.worker_num_ctx,
+        num_predict=config.worker_num_predict,
+    )
+    return llm
+
+
     
 def run_agent(
     metrics: MetricsWrapper,
     config: AgentRequest,
     tools: dict,
     full_thread_history: List[Iteration] , #model message list is derived from this
-    llm_with_tools: ChatOllama,
     distillation_llm: ChatOllama,
 ) -> Dict:
+    
+    # The worker LLM is owned by the agent loop now, not by main.py or the
+    # toolchain builders. We build it once from the config and bind it to the
+    # tools here so the loop holds the only reference and can recreate it (with
+    # an updated temperature) on failure/stagnation.
+    llm_with_tools = create_worker_llm(config).bind_tools(tools)
     
     operation_metric_labeler = metrics.get_counter_message_labeler(
         "operation", "agent general activity"
@@ -125,7 +148,13 @@ def run_agent(
                     "events": events,
                     "distillation" :  distillation,
                     "execution_id" : config.execution_id}
-                    
+        
+        # Temperature escalation counter for recreating the worker LLM on failure.
+        # Incremented at each recreation site (unknown-tool call, tool-execution
+        # exception) below; the rebuilt LLM gets a higher temperature to nudge it
+        # away from the failing behaviour.
+        temp_escalation = 0
+
         if config.verbose:
             if response.content:
                 print("Assistant:", response.content[:2000])
@@ -170,17 +199,38 @@ def run_agent(
             call_fp = tool_call_fingerprint(tool_name, fp_args)
             is_silenced = False
             if selected_tool is None:
+                # An unknown-tool call is a failure condition: the model is asking
+                # for a tool that isn't in our set. Recreating the worker LLM with
+                # an updated temperature can help it stop requesting unavailable
+                # tools and return a final answer instead.
                 result = f"Unknown tool: {tool_name}. Available: {list(tools)}"
                 metrics.emit(failure_metric_labeler({"failure": f"unknown tool {tool_name}"}))
+                # Recreate the worker LLM with an updated temperature so the next
+                # retry can be nudged away from requesting unavailable tools.
+                temp_escalation = temp_escalation + 1
+                llm_with_tools = create_worker_llm(config, temp_adjust=temp_escalation)
+                llm_with_tools = llm_with_tools.bind_tools(tools)
             else:
                 if tool_name in SIDE_EFFECT_TOOLS:
                     is_silenced = True                   
                 try:
+                    # If executing this tool raises, rebuild the worker LLM with an
+                    # updated temperature before retrying. A tool execution failure
+                    # often means the model is stuck calling tools in a way the
+                    # environment can't satisfy; nudging the temperature can help it
+                    # break out of that pattern and return a final answer instead.
+                    # We emit a ToolEvent for the failure (as before), then recreate
+                    # the LLM and fall through to the next retry with the new client.
                     metrics.emit(tool_call_metric_labeler({"tool_call": tool_name}))
                     result = selected_tool.invoke(tool_args)
                 except Exception as exc:
                     result = f"Tool error: {type(exc).__name__}: {exc}"
                     metrics.emit(failure_metric_labeler({"failure": f"execution failure {tool_name}"}))
+                    # Recreate the worker LLM with an updated temperature so the
+                    # next retry can be nudged away from the failing tool pattern.
+                    temp_escalation = temp_escalation + 1
+                    llm_with_tools = create_worker_llm(config, temp_adjust=temp_escalation)
+                    llm_with_tools = llm_with_tools.bind_tools(tools)
 
             wrapper = ToolCallResultWrapper(
                 tool_call_id=tool_call["id"],
