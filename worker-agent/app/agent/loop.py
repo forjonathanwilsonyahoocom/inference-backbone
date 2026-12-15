@@ -18,7 +18,7 @@ from agent.telemetry import ingest_tool_event, ToolEvent
 from toolbox.util import SIDE_EFFECT_TOOLS
 
 
-def create_worker_llm(config: AgentRequest, tools: dict, temp_adjust: float = 0.0) -> ChatOllama:
+def create_worker_llm(config: AgentRequest, tools: Dict, temp_adjust: float = 0.0) -> ChatOllama:
     """Build the worker LLM from the ``worker_*`` config fields.
 
     Mirrors :func:`compaction.create_distill_llm` (which builds the
