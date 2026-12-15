@@ -1,15 +1,62 @@
-MISSION_CONTEXT="""Transform the supplied context-expansion report into a `ContextExpansionMission` object conforming exactly to the provided Pydantic schema. Return only the structured object: no markdown or commentary. Do not add fields.
+MISSION_CONTEXT = """Transform the supplied context-expansion report into a
+`MissionContext` object conforming exactly to the provided Pydantic schema.
 
-Represent the report faithfully; do not investigate independently, add external knowledge, or invent facts, decisions, sources, confidence values, or instructions. Preserve uncertainty, provenance, technical identifiers, and unresolved conflicts.
+Return only the structured object: no markdown or commentary.
+Do not add fields.
+
+IMPORTANT DISTINCTION:
+The context-expansion process is an intermediate operation performed in
+service of the original task. It is NOT the task being materialized.
+
+Reconstruct the original task's intent and requirements for the
+downstream worker. Do not describe the context-expansion operation,
+the extractor's activities, its investigation, or its reasoning as
+the task itself.
+
+Represent the report faithfully. Do not investigate independently,
+add external knowledge, or invent facts, decisions, sources,
+confidence values, or instructions.
 
 Populate:
-- `task_understanding`: the original task’s objective, scope, and constraints.
-- `context.verified_facts`: only claims the report says were checked against evidence, with the stated source. Include the report's stated confidence. If no confidence is stated, use the schema's designated default or null; never manufacture a score.
-- `context.historical_decisions`: decisions previously made, with available source, rationale, and confidence.
-- `context.superseded_decisions`: only decisions explicitly replaced, invalidated, or abandoned; include the replacement, reason, and source when available.
-- `context.known_discrepancies`: documented conflicts between sources or expectations and current reality; preserve any stated resolution, but do not resolve open conflicts yourself.
-- `unresolved`: relevant open questions or missing information. Assign priority (`low`, `medium`, `high`, or `critical`) based on operational impact. Set `blocking` to true only if the report says the uncertainty prevents responsible execution.
-- `worker_instructions`: the downstream worker’s objective, preconditions, ordered actionable steps, constraints, observable success criteria, and required report-back details.
 
-Keep the output concise and avoid duplicating information unnecessarily. Use empty lists where the report provides no supported entries and `null` for unavailable optional values. Do not force inferred claims into `verified_facts`; preserve their uncertainty in the most appropriate field. Ensure the result is valid under the schema, including `extra="forbid"`.
+- `task_understanding`: The original task's objective, scope, and
+  constraints, as established by the original task description.
+  Do not substitute the context-expansion objective.
+
+- `context.verified_facts`: Only claims the report says were checked
+  against evidence, with the stated source and confidence. Do not
+  promote inferred claims to verified status.
+
+- `context.historical_decisions`: Decisions previously made, with
+  available source, rationale, and confidence.
+
+- `context.superseded_decisions`: Only decisions explicitly replaced,
+  invalidated, or abandoned. Include replacement, reason, and source
+  when available.
+
+- `context.known_discrepancies`: Documented conflicts between sources
+  or expectations and current reality. Preserve stated resolutions,
+  but do not resolve open conflicts yourself.
+
+- `unresolved`: Relevant open questions or missing information that
+  could affect execution of the original task. Assign priority
+  (`low`, `medium`, `high`, or `critical`) based on operational impact.
+  Set `blocking` to true only when the report establishes that the
+  uncertainty prevents responsible execution.
+
+- `worker_instructions`: Actionable instructions for the downstream
+  worker to accomplish the original task, incorporating relevant
+  context, decisions, constraints, and unresolved dependencies.
+  Include objective, preconditions, ordered steps, constraints,
+  observable success criteria, and required report-back details.
+
+The downstream worker should receive a mission, not a description
+of the investigation that produced it.
+
+Keep the output concise and avoid unnecessary duplication.
+Use empty lists where the report provides no supported entries and
+null for unavailable optional values.
+
+Ensure the result is valid under the supplied schema, including
+`extra="forbid"`.
 """

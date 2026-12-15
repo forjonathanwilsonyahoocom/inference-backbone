@@ -18,7 +18,7 @@ from agent.telemetry import ingest_tool_event, ToolEvent
 from toolbox.util import SIDE_EFFECT_TOOLS
 
 
-def create_worker_llm(config: AgentRequest, temp_adjust: float = 0.0) -> ChatOllama:
+def create_worker_llm(config: AgentRequest, tools: dict, temp_adjust: float = 0.0) -> ChatOllama:
     """Build the worker LLM from the ``worker_*`` config fields.
 
     Mirrors :func:`compaction.create_distill_llm` (which builds the
@@ -29,11 +29,12 @@ def create_worker_llm(config: AgentRequest, temp_adjust: float = 0.0) -> ChatOll
     llm = ChatOllama(
         model=config.worker_model,
         base_url=config.base_url,
-        temperature=config.worker_temp + temp_adjust,
+        temperature=min(config.worker_temp + temp_adjust, 1.0)
         num_ctx=config.worker_num_ctx,
         num_predict=config.worker_num_predict,
     )
-    return llm
+    
+    return llm.bind_tools(tools)
 
 
     
@@ -49,7 +50,7 @@ def run_agent(
     # toolchain builders. We build it once from the config and bind it to the
     # tools here so the loop holds the only reference and can recreate it (with
     # an updated temperature) on failure/stagnation.
-    llm_with_tools = create_worker_llm(config).bind_tools(tools)
+    llm_with_tools = create_worker_llm(config, tools)
     
     operation_metric_labeler = metrics.get_counter_message_labeler(
         "operation", "agent general activity"
@@ -79,7 +80,8 @@ def run_agent(
         #do not ingest nonsense events
         if not (te.event_type == "agent_response" and len(te.result) < 5):
             ingest_tool_event(config.execution_id, te)
-                
+    temp_escalation_amount = 0.05
+    temp_escalation = 0
     while iteration < config.max_iterations:
         iteration = iteration + 1
         this_iteration = Iteration(
@@ -122,9 +124,14 @@ def run_agent(
                     )
                 )
                 if looks_like_json:
+
+                    temp_escalation = temp_escalation + temp_escalation_amount
+                    llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
                     metrics.emit(failure_metric_labeler({"failure": "model response has json content and no tool calls"}))
                     retry_notes += [response, HumanMessage("Your response shows no tool calls, but the content looks like it might be tool args. Return tool calls, or a final string answer as content only.")]
                 else:
+                    temp_escalation = temp_escalation + temp_escalation_amount
+                    llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
                     metrics.emit(failure_metric_labeler({"failure": "model response was empty or invalid"}))
                     retry_notes += [response, HumanMessage("Your response was empty or invalid. Return tool calls, or a final string answer as content only.")]
             except Exception as e:
@@ -138,6 +145,8 @@ def run_agent(
                     )
                 )
                 metrics.emit(failure_metric_labeler({"failure": f"model response was unparsible"}))
+                temp_escalation = temp_escalation + temp_escalation_amount
+                llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
                 retry_notes.append(HumanMessage(f"Last response failed tool-call parsing: {e}. Return tool calls, or a final string answer as content only."))
         else:
             current_compaction, distillation = deduped_distillation(config, metrics, distillation_llm, current_compaction, full_thread_history)
@@ -207,9 +216,7 @@ def run_agent(
                 metrics.emit(failure_metric_labeler({"failure": f"unknown tool {tool_name}"}))
                 # Recreate the worker LLM with an updated temperature so the next
                 # retry can be nudged away from requesting unavailable tools.
-                temp_escalation = temp_escalation + 1
-                llm_with_tools = create_worker_llm(config, temp_adjust=temp_escalation)
-                llm_with_tools = llm_with_tools.bind_tools(tools)
+                temp_escalation = temp_escalation + temp_escalation_amount
             else:
                 if tool_name in SIDE_EFFECT_TOOLS:
                     is_silenced = True                   
@@ -228,9 +235,7 @@ def run_agent(
                     metrics.emit(failure_metric_labeler({"failure": f"execution failure {tool_name}"}))
                     # Recreate the worker LLM with an updated temperature so the
                     # next retry can be nudged away from the failing tool pattern.
-                    temp_escalation = temp_escalation + 1
-                    llm_with_tools = create_worker_llm(config, temp_adjust=temp_escalation)
-                    llm_with_tools = llm_with_tools.bind_tools(tools)
+                    temp_escalation = temp_escalation + temp_escalation_amount
 
             wrapper = ToolCallResultWrapper(
                 tool_call_id=tool_call["id"],
@@ -254,6 +259,9 @@ def run_agent(
             )
             wrapper.stagnant_count = step_counts.get(step_fingerprint, -1) + 1
             
+            if wrapper.stagnant_count > 0:
+                temp_escalation = temp_escalation + temp_escalation_amount
+                
             step_counts[step_fingerprint] = wrapper.stagnant_count
             
             wrappers.append(wrapper)
@@ -274,6 +282,9 @@ def run_agent(
                 print(f"Executing: {wrapper.tool_name}({str(wrapper.tool_call_result)[:150]})")
 
         this_iteration.tool_call_results = wrappers
+
+        if temp_escalation > 0:
+            llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
         
         full_thread_history.append(this_iteration)
             
