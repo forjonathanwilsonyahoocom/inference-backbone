@@ -29,7 +29,7 @@ def create_worker_llm(config: AgentRequest, tools: dict, temp_adjust: float = 0.
     llm = ChatOllama(
         model=config.worker_model,
         base_url=config.base_url,
-        temperature=min(config.worker_temp + temp_adjust, 1.0)
+        temperature=min(config.worker_temp + temp_adjust, 1.0),
         num_ctx=config.worker_num_ctx,
         num_predict=config.worker_num_predict,
     )
