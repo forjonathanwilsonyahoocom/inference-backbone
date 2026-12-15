@@ -34,14 +34,14 @@ def create_worker_llm(config: AgentRequest, tools: Dict, temp_adjust: float = 0.
         num_predict=config.worker_num_predict,
     )
     
-    return llm.bind_tools(tools)
+    return llm.bind_tools(list(tools.values()))
 
 
     
 def run_agent(
     metrics: MetricsWrapper,
     config: AgentRequest,
-    tools: dict,
+    tools: Dict[str, Any],
     full_thread_history: List[Iteration] , #model message list is derived from this
     distillation_llm: ChatOllama,
 ) -> Dict:
