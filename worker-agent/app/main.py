@@ -7,7 +7,6 @@ from agent.loop import run_agent
 from agent.models import materialize_agent_request, Iteration
 
 from contracts.inference_contracts.worker_agent_request import AgentRequest, AgentRequestExtended, AgentRequestInfoLimiter
-from contracts.inference_contracts.agent_state import AgentState
 from observability.metrics import MetricsWrapper
 
 from toolbox.util import init_workspace
@@ -107,6 +106,8 @@ async def run_agent_endpoint(config: AgentRequest):
     config = materialize_agent_request(config)
     if config.mode == "worker_tools":
         tools, iteration_list = get_toolchain(config)
+    elif config.mode == "knowledge_tools":
+        tools, iteration_list = get_knowledge_toolchain(config)
     else:
         raise Exception(f"unexpected config.mode {config.mode }")
         
