@@ -82,7 +82,12 @@ def run_agent(
             ingest_tool_event(config.execution_id, te)
     temp_escalation_amount = 0.05
     temp_escalation = 0
-    while iteration < config.max_iterations:
+    while iteration < config.max_iterations: 
+        # Temperature escalation counter for recreating the worker LLM on failure.
+        # Incremented at each recreation site (unknown-tool call, tool-execution
+        # exception) below; the rebuilt LLM gets a higher temperature to nudge it
+        # away from the failing behaviour. resets every turn
+        
         iteration = iteration + 1
         this_iteration = Iteration(
             iteration=iteration
@@ -158,11 +163,12 @@ def run_agent(
                     "distillation" :  distillation,
                     "execution_id" : config.execution_id}
         
-        # Temperature escalation counter for recreating the worker LLM on failure.
-        # Incremented at each recreation site (unknown-tool call, tool-execution
-        # exception) below; the rebuilt LLM gets a higher temperature to nudge it
-        # away from the failing behaviour.
-        temp_escalation = 0
+
+        #reset escalated temp
+        if temp_escalation > 0:
+            temp_escalation = 0
+            llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)        
+
 
         if config.verbose:
             if response.content:
@@ -208,10 +214,6 @@ def run_agent(
             call_fp = tool_call_fingerprint(tool_name, fp_args)
             is_silenced = False
             if selected_tool is None:
-                # An unknown-tool call is a failure condition: the model is asking
-                # for a tool that isn't in our set. Recreating the worker LLM with
-                # an updated temperature can help it stop requesting unavailable
-                # tools and return a final answer instead.
                 result = f"Unknown tool: {tool_name}. Available: {list(tools)}"
                 metrics.emit(failure_metric_labeler({"failure": f"unknown tool {tool_name}"}))
                 # Recreate the worker LLM with an updated temperature so the next
@@ -221,13 +223,6 @@ def run_agent(
                 if tool_name in SIDE_EFFECT_TOOLS:
                     is_silenced = True                   
                 try:
-                    # If executing this tool raises, rebuild the worker LLM with an
-                    # updated temperature before retrying. A tool execution failure
-                    # often means the model is stuck calling tools in a way the
-                    # environment can't satisfy; nudging the temperature can help it
-                    # break out of that pattern and return a final answer instead.
-                    # We emit a ToolEvent for the failure (as before), then recreate
-                    # the LLM and fall through to the next retry with the new client.
                     metrics.emit(tool_call_metric_labeler({"tool_call": tool_name}))
                     result = selected_tool.invoke(tool_args)
                 except Exception as exc:
@@ -261,7 +256,7 @@ def run_agent(
             
             if wrapper.stagnant_count > 0:
                 temp_escalation = temp_escalation + temp_escalation_amount
-                
+
             step_counts[step_fingerprint] = wrapper.stagnant_count
             
             wrappers.append(wrapper)
@@ -283,10 +278,14 @@ def run_agent(
 
         this_iteration.tool_call_results = wrappers
 
+        full_thread_history.append(this_iteration)
+
+        #if stagnation or other tool failures caused escalation, escalate and reset before next round
         if temp_escalation > 0:
             llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
+            temp_escalation = 0
         
-        full_thread_history.append(this_iteration)
+
             
 
     metrics.emit(operation_metric_labeler({"operation" : "ran out of turns"}))
