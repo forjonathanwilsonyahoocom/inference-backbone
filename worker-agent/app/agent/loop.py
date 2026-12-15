@@ -43,7 +43,6 @@ def run_agent(
     config: AgentRequest,
     tools: Dict[str, Any],
     full_thread_history: List[Iteration] , #model message list is derived from this
-    distillation_llm: ChatOllama,
 ) -> Dict:
     
     # The worker LLM is owned by the agent loop now, not by main.py or the
@@ -99,7 +98,7 @@ def run_agent(
         
         tool_calls = []
         response = {}
-        current_compaction, send_to_llm = derive_message_list(config, metrics, distillation_llm, current_compaction, full_thread_history)
+        current_compaction, send_to_llm = derive_message_list(config, metrics, current_compaction, full_thread_history)
         retry_notes: list[BaseMessage] = []
         for retry in range(10):
             

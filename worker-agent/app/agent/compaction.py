@@ -86,10 +86,14 @@ def distillation_assembly(msgs: List[BaseMessage]) -> str:
 
 def get_distillation(config: AgentRequest,
                      metrics: MetricsWrapper, 
-                     distillation_llm: ChatOllama, 
                      compact: Compaction,
                      upto: int,
                      distill_these: List[Any]) -> Compaction:
+    # The distillation ChatOllama instance is owned and created here, inside the
+    # worker agent runtime, rather than by the HTTP endpoints. This keeps LLM
+    # lifecycle close to where it is used and lets us rebuild it on failure.
+    distillation_llm = create_distill_llm(config)
+
     print(f"Starting distill from {compact.upto} to {upto}")
     
     conv_text = distillation_assembly(distill_these)

@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from agent.loop import run_agent
 from agent.models import materialize_agent_request, Iteration
-from agent.compaction import create_distill_llm
+
 from contracts.inference_contracts.worker_agent_request import AgentRequest, AgentRequestExtended, AgentRequestInfoLimiter
 from contracts.inference_contracts.agent_state import AgentState
 from observability.metrics import MetricsWrapper
