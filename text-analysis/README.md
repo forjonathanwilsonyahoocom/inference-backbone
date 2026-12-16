@@ -1,6 +1,6 @@
 # Text Analysis Service
 
-The **Text Analysis** service provides a set of NLP utilities that can be invoked via a FastAPI endpoint or used as a Docker‑based plugin. It is primarily used by the validator agent to generate summaries, sentiment scores, and term statistics for a set of documents.
+The **Text Analysis** service provides a set of NLP utilities that can be invoked via a FastAPI endpoint. It is primarily used by the validator agent to generate summaries, sentiment scores, and term statistics for a set of documents.
 
 ## Endpoints
 
