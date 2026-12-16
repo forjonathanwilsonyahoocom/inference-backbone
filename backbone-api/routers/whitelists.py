@@ -84,7 +84,8 @@ async def whitelist_from_proposed_relationships(execution_id: str) -> list[dict]
     for evidence_content in await get_whitelist_from_proposed_relationships_grist(execution_id):
       
         try:
-
+            source_id = ArtifactId(evidence_content["metadata"]["args"]["source_id"])
+            target_id = ArtifactId(evidence_content["metadata"]["args"]["target_id"])
             
             whitelist_builder_map[source_id.execution_id].allow_all_info(source_id.execution_id)
             
