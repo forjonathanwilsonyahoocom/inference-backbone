@@ -48,7 +48,7 @@ def propose_relationship(about: str,
         source_id = ArtifactId(source_id)
     except Exception as e:
         if is_execution_id(source_id):
-            source_id = f"{source_id}_task_1"
+            source_id = ArtifactId(f"{source_id}_task_1")
         else:
             raise
 
@@ -56,7 +56,7 @@ def propose_relationship(about: str,
         target_id = ArtifactId(target_id)
     except Exception as e:
         if is_execution_id(target_id):
-            source_id = f"{target_id}_task_1"
+            target_id = ArtifactId(f"{target_id}_task_1")
         else:
             raise
 
