@@ -18,10 +18,6 @@ The **Text Analysis** service provides a set of NLP utilities that can be invoke
 4. **Summarization** – `summarize_text` produces a short summary.
 5. **Report construction** – the analysis is turned into a `ReportForEpisodeExtraction` that the validator can consume.
 
-## Docker plugin
-
-The service is distributed as a brokered Docker plugin under `docker-broker/plugin_builds/text_analysis`.
-
 ## Example usage
 
 ```bash
