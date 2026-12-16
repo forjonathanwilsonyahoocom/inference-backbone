@@ -8,7 +8,7 @@ The **Docker Broker** is a lightweight FastAPI service that exposes two endpoint
 |------|--------|---------|
 | `/on_demand` | POST | Run a single Docker command synchronously. The request contains the image, command, and environment variables. |
 | `/jobs` | POST | Submit a job that runs a Docker image with a specified runtime (Python, Node, Go, Rust, PHP, AST, or text). |
-| `/health` | GET | Health‑check.
+| `/health` | GET | Health‑check. |
 
 ## Request/Response contracts
 

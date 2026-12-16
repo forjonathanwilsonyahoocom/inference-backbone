@@ -1,6 +1,6 @@
 # Validator Agent
 
-The **Validator Agent** is responsible for extracting claims from an agent’s final answer, validating those claims against evidence, and assembling an episode that captures the entire reasoning trace.
+The **Validator Agent** extracts claims from an agent's final answer, validates those claims against evidence, and assembles an episode that captures the entire reasoning trace.
 
 ## Endpoints
 
@@ -14,7 +14,7 @@ The **Validator Agent** is responsible for extracting claims from an agent’s f
 
 ## Workflow
 
-1. **Claim extraction** – The agent’s task and final answer are fetched via the telemetry helpers. The LLM (configured via `get_ollama_config`) is invoked with the `CLAIM_EXTRACTION_PROMPT` to produce a list of `Claim` objects.
+1. **Claim extraction** – The agent's task and final answer are fetched via the telemetry helpers. The LLM (configured via `get_ollama_config`) is invoked with the `CLAIM_EXTRACTION_PROMPT` to produce a list of `Claim` objects.
 2. **Validation** – For each claim, the LLM is called with the `VALIDATION_PROMPT` and the evidence items retrieved by `fetch_events("claim", ...)`. The result is a `ValidationResult` containing a support map.
 3. **Episode assembly** – The full trace is collected, a `ReportForEpisodeExtraction` is built, and the episode is extracted using the `Episode` contract. The episode is then ingested into the knowledge graph.
 
