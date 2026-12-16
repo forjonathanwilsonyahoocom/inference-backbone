@@ -8,19 +8,19 @@ The **Text Analysis** service provides a set of NLP utilities that can be invoke
 |------|--------|---------|
 | `/analyze` | POST | Run the full analysis pipeline on a list of files. |
 | `/prep_report` | POST | Prepare a report that can be fed into the episode extractor. |
-| `/health` | GET | Health‑check.
+| `/health` | GET | Health‑check. |
 
 ## Core pipeline
 
 1. **File discovery** – `get_file_paths` collects all files with a given extension.
 2. **Text loading** – `load_texts` reads the files into a list of dictionaries.
 3. **Statistical analysis** – `compute_idf`, `compute_most_frequent_terms_and_entities`, and `compute_sentiment` produce IDF scores, frequent words/entities, and overall sentiment.
-4. **Summarization** – `summarize_text` (via `textblob`/`sumy` or a custom algorithm) produces a short summary.
-5. **Report construction** – `hacky_make_input_for_episode_extractor` turns the analysis into a `ReportForEpisodeExtraction` that the validator can consume.
+4. **Summarization** – `summarize_text` produces a short summary.
+5. **Report construction** – the analysis is turned into a `ReportForEpisodeExtraction` that the validator can consume.
 
 ## Docker plugin
 
-The service grew out of the Brokered Docker plugin under `docker-broker/plugin_builds/text_analysis`.
+The service is distributed as a brokered Docker plugin under `docker-broker/plugin_builds/text_analysis`.
 
 ## Example usage
 

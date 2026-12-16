@@ -1,23 +1,26 @@
 # Backbone API
 
-The **Backbone API** is a thin FastAPI wrapper that exposes utilities for persisting inference artifacts to a GraphDB (RDF) store and a Weaviate vector database. It is used by the worker and validator agents to store the results of their runs.
+The **Backbone API** is a FastAPI service that exposes utilities for persisting inference artifacts to a GraphDB (RDF) store and a Weaviate vector database. It is used by the worker and validator agents to store the results of their runs.
 
 ## Endpoints
 
+The API uses the convention `POST /ingest/{type}` for ingestion and `GET /search`, `GET /retrieval/*` for retrieval.
+
 | Path | Method | Purpose |
 |------|--------|---------|
-| `/ingest_episode` | POST | Persist an `Episode` to GraphDB and Weaviate. |
-| `/ingest_claim` | POST | Persist a `Claim` to GraphDB and Weaviate. |
-| `/ingest_evidence` | POST | Persist an `Evidence` to GraphDB and Weaviate. |
-| `/ingest_task` | POST | Persist a `Task` to GraphDB and Weaviate. |
-| `/ingest_final_answer` | POST | Persist a `FinalAnswer` to GraphDB and Weaviate. |
-| `/ingest_agent_state_delta` | POST | Persist an `AgentStateDelta` to GraphDB and Weaviate. |
-| `/ingest_agent_state` | POST | Persist an `AgentState` to GraphDB and Weaviate. |
-| `/ingest_agent_request` | POST | Persist an `AgentRequest` to GraphDB and Weaviate. |
-| `/ingest_edge` | POST | Persist an `Edge` between two artifacts. |
-| `/ingest_agent_request` | POST | Persist an `AgentRequest`.
+| `/ingest/evidence` | POST | Persist an `Evidence` to GraphDB and Weaviate. |
+| `/ingest/edge` | POST | Persist an `Edge` between two artifacts. |
+| `/ingest/claim` | POST | Persist a `Claim` to GraphDB and Weaviate. |
+| `/ingest/final_answer` | POST | Persist a `FinalAnswer` to GraphDB and Weaviate. |
+| `/ingest/task` | POST | Persist a `Task` to GraphDB and Weaviate. |
+| `/ingest/agent_state_delta` | POST | Persist an `AgentStateDelta` to GraphDB and Weaviate. |
+| `/ingest/agent_state` | POST | Persist an `AgentState` to GraphDB and Weaviate. |
+| `/ingest/agent_request` | POST | Persist an `AgentRequest` to GraphDB and Weaviate. |
+| `/ingest/agent_state_aggregate` | POST | Persist an `AgentStateAggregate` to GraphDB and Weaviate. |
 | `/search` | GET | Query the knowledge graph. |
-| `/health` | GET | Health‑check.
+| `/retrieval/*` | GET | Retrieve connected executions and evidence. |
+| `/whitelist/*` | GET | Whitelist management. |
+| `/health` | GET | Health‑check. |
 
 ## Core components
 
@@ -29,9 +32,9 @@ The **Backbone API** is a thin FastAPI wrapper that exposes utilities for persis
 ## Example usage
 
 ```bash
-curl -X POST http://localhost:8000/ingest_episode \
+curl -X POST http://localhost:8000/ingest/claim \
   -H 'Content-Type: application/json' \
-  -d '{"episode_id": "ep-001", "claims": [...], "evidence": [...]}'
+  -d '{"claim_id": "claim-001", "content": "...", "execution_id": "run-123"}'
 ```
 
 ---

@@ -6,10 +6,9 @@ The **contracts** package defines the Pydantic data models that are shared acros
 
 | Package | Purpose |
 |---------|---------|
-| `general_contracts` | Generic request/response models (e.g., `RunRequest`, `RunResponse`, `SearchRequest`). |
-| `inference_contracts` | Domain models for the inference pipeline (e.g., `AgentState`, `Episode`, `Claim`, `Evidence`). |
-| `validation_contracts` | Models for the validation phase (e.g., `SupportEntry`, `ValidationResult`). |
-| `inference_contracts` | Additional inference‑specific contracts (e.g., `Task`, `FinalAnswer`). |
+| `general_contracts` | Generic request/response models (e.g., `RunRequest`, `RunResponse`, `SearchRequest`, `SearchResponse`, text analysis). |
+| `inference_contracts` | Domain models for the inference pipeline (e.g., `AgentState`, `Episode`, `Claim`, `Evidence`, `Task`, `FinalAnswer`). |
+| `validation_contracts` | Models for the validation phase (e.g., `SupportEntry`, `ValidationResult`, claim extraction, mission context). |
 
 ## Example contract
 
