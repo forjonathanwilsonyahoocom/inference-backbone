@@ -4,6 +4,7 @@ from langchain.tools import tool
 from typing import  Any, get_args
 import json
 from contracts.inference_contracts.info import EdgeType
+from contracts.inference_contracts.artifact_identifier import ArtifactId, is_execution_id
 
 
 accepted_edges = get_args(EdgeType)
@@ -42,7 +43,23 @@ def propose_relationship(about: str,
     
     if relationship_type not in accepted_edges:
         raise ValueError(f"relationship_type must be one of: {accepted_edges}")
-    
+
+    try:
+        source_id = ArtifactId(source_id)
+    except Exception as e:
+        if is_execution_id(source_id):
+            source_id = f"{source_id}_task_1"
+        else:
+            raise
+
+    try:
+        target_id = ArtifactId(target_id)
+    except Exception as e:
+        if is_execution_id(target_id):
+            source_id = f"{target_id}_task_1"
+        else:
+            raise
+
     payload = {
         "source_id": source_id,
         "target_id": target_id,
