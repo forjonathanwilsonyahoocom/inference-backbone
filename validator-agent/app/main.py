@@ -70,11 +70,11 @@ class EpisodeRequest(BaseModel):
     base_url: str = None
 
 class MaterializeStructured(BaseModel):
-    model: Optional[str]
-    temp: Optional[float]
-    num_ctx: Optional[int]
-    num_predict: Optional[int]
-    prompt: Optional[str]
+    model: Optional[str] = None
+    temp: Optional[float] = None
+    num_ctx: Optional[int] = None
+    num_predict: Optional[int] = None
+    prompt: Optional[str] = None
     type_name: str
     text: str
 

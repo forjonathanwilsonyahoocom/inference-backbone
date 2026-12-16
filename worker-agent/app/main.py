@@ -1,13 +1,11 @@
 from typing import Tuple, List
-from pydantic import BaseModel
-
-from langchain_ollama import ChatOllama
 
 from prometheus_client import start_http_server
 from fastapi import FastAPI
 
 from agent.loop import run_agent
 from agent.models import materialize_agent_request, Iteration
+
 from contracts.inference_contracts.worker_agent_request import AgentRequest, AgentRequestExtended, AgentRequestInfoLimiter
 from observability.metrics import MetricsWrapper
 
@@ -30,33 +28,14 @@ from toolbox.search_limited_info import SearchLimitedInfoWrapper
 from toolbox.form_graph_edge import FormGraphEdgeWrapper
 
 
-from contracts.inference_contracts.agent_state import AgentState
-
 METRICS = None #this global is instantiated during app startup, a reference is sent to the agent runtime
     
 def init_metrics() -> MetricsWrapper:
     metrics = MetricsWrapper("worker-agent")
     return metrics
 
-def create_llms(config: AgentRequest) -> Tuple[ChatOllama, ChatOllama]:
-    llm = ChatOllama(
-        model=config.worker_model,
-        base_url=config.base_url,
-        temperature=config.worker_temp,
-        num_ctx=config.worker_num_ctx,
-        num_predict=config.worker_num_predict,
-    )
-    distill_llm = ChatOllama(
-        model=config.distillation_model,
-        base_url=config.base_url,
-        temperature=config.distillation_temp,
-        num_ctx=config.distillation_num_ctx,
-        num_predict=config.distillation_num_predict,
-    )
-    return llm, distill_llm
 
-
-def get_context_expansion_toolchain(config: AgentRequest, limiter: AgentRequestInfoLimiter, llm: ChatOllama) -> Tuple[dict, ChatOllama, List[Iteration]]:
+def get_context_expansion_toolchain(config: AgentRequest, limiter: AgentRequestInfoLimiter) -> Tuple[dict, List[Iteration]]:
     assess_result_wrapper = AssessResultWrapper(config)
     search_limited_info_wrapper = SearchLimitedInfoWrapper(limiter)
     form_graph_edge_wrapper = FormGraphEdgeWrapper(limiter, config)
@@ -66,33 +45,30 @@ def get_context_expansion_toolchain(config: AgentRequest, limiter: AgentRequestI
              search_file,
              assess_result_wrapper.get_assess_result(), 
              search_limited_info_wrapper.get_search_limited_info()]
-    llm_with_tools = llm.bind_tools(TOOLS)
     TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
-    return TOOLS_BY_NAME, llm_with_tools, assess_result_wrapper.iterations
+    return TOOLS_BY_NAME, assess_result_wrapper.iterations
 
-def get_adjudicator_toolchain(config: AgentRequest, limiter: AgentRequestInfoLimiter, llm: ChatOllama) -> Tuple[dict, ChatOllama, List[Iteration]]:
+def get_adjudicator_toolchain(config: AgentRequest, limiter: AgentRequestInfoLimiter) -> Tuple[dict, List[Iteration]]:
     assess_result_wrapper = AssessResultWrapper(config)
     search_limited_info_wrapper = SearchLimitedInfoWrapper(limiter)
     form_graph_edge_wrapper = FormGraphEdgeWrapper(limiter, config)
     TOOLS = [assess_result_wrapper.get_assess_result(),
              search_limited_info_wrapper.get_search_limited_info(), 
              form_graph_edge_wrapper.get_form_graph_edge()]
-    llm_with_tools = llm.bind_tools(TOOLS)
     TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
-    return TOOLS_BY_NAME, llm_with_tools, assess_result_wrapper.iterations
+    return TOOLS_BY_NAME, assess_result_wrapper.iterations
 
 
-def get_knowledge_toolchain(config: AgentRequest, llm: ChatOllama) -> Tuple[dict, ChatOllama, List[Iteration]]:
+def get_knowledge_toolchain(config: AgentRequest) -> Tuple[dict, List[Iteration]]:
     assess_result_wrapper = AssessResultWrapper(config)
     TOOLS = [assess_result_wrapper.get_assess_result(),
              search_info, 
              propose_relationship]
-    llm_with_tools = llm.bind_tools(TOOLS)
     TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
-    return TOOLS_BY_NAME, llm_with_tools, assess_result_wrapper.iterations
+    return TOOLS_BY_NAME, assess_result_wrapper.iterations
 
 
-def get_toolchain(config: AgentRequest, llm: ChatOllama) -> Tuple[dict, ChatOllama, List[Iteration]]:
+def get_toolchain(config: AgentRequest) -> Tuple[dict, List[Iteration]]:
     assess_result_wrapper = AssessResultWrapper(config)
     search_history_wrapper = SearchHistoryWrapper(config)
     TOOLS = [analyze_workspace, 
@@ -107,9 +83,8 @@ def get_toolchain(config: AgentRequest, llm: ChatOllama) -> Tuple[dict, ChatOlla
              web_search, 
              web_fetch, 
              run_in_workspace]
-    llm_with_tools = llm.bind_tools(TOOLS)
     TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
-    return TOOLS_BY_NAME, llm_with_tools, assess_result_wrapper.iterations
+    return TOOLS_BY_NAME, assess_result_wrapper.iterations
 
 app = FastAPI()
 
@@ -129,26 +104,24 @@ def startup_event():
 @app.post("/run")
 async def run_agent_endpoint(config: AgentRequest):
     config = materialize_agent_request(config)
-    llm, distill_llm = create_llms(config)
-    distill_llm_typed = distill_llm.with_structured_output(AgentState)
     if config.mode == "worker_tools":
-        tools, llm_with_tools, iteration_list = get_toolchain(config, llm)
+        tools, iteration_list = get_toolchain(config)
     elif config.mode == "knowledge_tools":
-        tools, llm_with_tools, iteration_list = get_knowledge_toolchain(config, llm)
+        tools, iteration_list = get_knowledge_toolchain(config)
     else:
         raise Exception(f"unexpected config.mode {config.mode }")
         
     if config.verbose:
         print(f"enabled tools: {tools}")
         
+    # LLM creation is now owned by the agent loop (loop.run_agent), which builds
+    # the worker LLM from config and binds it to the tools before running.
     METRICS.clear_counters()
     result = run_agent(
         metrics=METRICS,
         config=config,
         tools=tools,
         full_thread_history = iteration_list,
-        llm_with_tools=llm_with_tools,
-        distillation_llm=distill_llm_typed
     )
     return result
 
@@ -157,26 +130,23 @@ async def run_agent_endpoint(config: AgentRequest):
 async def run_agent_endpoint_with_limiter(extended_config: AgentRequestExtended):
 
     config = materialize_agent_request(extended_config.agent_request)
-    llm, distill_llm = create_llms(config)
-    distill_llm_typed = distill_llm.with_structured_output(AgentState)
     if  config.mode == "adjudicator_tools":
-        tools, llm_with_tools, iteration_list = get_adjudicator_toolchain(config, extended_config.agent_request_info_limiter, llm)
+        tools, iteration_list = get_adjudicator_toolchain(config, extended_config.agent_request_info_limiter)
     elif  config.mode == "context_expansion_tools":
-        tools, llm_with_tools, iteration_list = get_context_expansion_toolchain(config, extended_config.agent_request_info_limiter, llm)
+        tools, iteration_list = get_context_expansion_toolchain(config, extended_config.agent_request_info_limiter)
     else:
         raise Exception(f"unexpected config.mode {config.mode }")
         
     if config.verbose:
         print(f"enabled tools: {tools}")
         
+    # LLM creation is now owned by the agent loop (loop.run_agent).
     METRICS.clear_counters()
     result = run_agent(
         metrics=METRICS,
         config=config,
         tools=tools,
         full_thread_history = iteration_list,
-        llm_with_tools=llm_with_tools,
-        distillation_llm=distill_llm_typed
     )
     return result
 
@@ -184,4 +154,3 @@ async def run_agent_endpoint_with_limiter(extended_config: AgentRequestExtended)
 @app.get("/health")
 def health():
     return {"status": "ok"}
-

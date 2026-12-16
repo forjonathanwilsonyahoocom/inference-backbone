@@ -26,7 +26,7 @@ def create_distill_llm(config: AgentRequest,  temp_adjust: float = 0.0) -> ChatO
     distill_llm = ChatOllama(
         model=config.distillation_model,
         base_url=config.base_url,
-        temperature=config.distillation_temp + temp_adjust,
+        temperature=min(config.distillation_temp + temp_adjust, 1.0),
         num_ctx=config.distillation_num_ctx,
         num_predict=config.distillation_num_predict,
     )
@@ -86,10 +86,14 @@ def distillation_assembly(msgs: List[BaseMessage]) -> str:
 
 def get_distillation(config: AgentRequest,
                      metrics: MetricsWrapper, 
-                     distillation_llm: ChatOllama, 
                      compact: Compaction,
                      upto: int,
                      distill_these: List[Any]) -> Compaction:
+    # The distillation ChatOllama instance is owned and created here, inside the
+    # worker agent runtime, rather than by the HTTP endpoints. This keeps LLM
+    # lifecycle close to where it is used and lets us rebuild it on failure.
+    distillation_llm = create_distill_llm(config)
+
     print(f"Starting distill from {compact.upto} to {upto}")
     
     conv_text = distillation_assembly(distill_these)

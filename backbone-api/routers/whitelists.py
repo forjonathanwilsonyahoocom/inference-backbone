@@ -83,24 +83,26 @@ async def whitelist_from_proposed_relationships(execution_id: str) -> list[dict]
     
     for evidence_content in await get_whitelist_from_proposed_relationships_grist(execution_id):
       
-        source_id = ArtifactId(evidence_content["metadata"]["args"]["source_id"])
-        target_id = ArtifactId(evidence_content["metadata"]["args"]["target_id"])
-        
-        whitelist_builder_map[source_id.execution_id].allow_all_info(source_id.execution_id)
-        
-        whitelist_builder_map[source_id.execution_id].set_source_id(source_id.execution_id)
-        
-        whitelist_builder_map[source_id.execution_id].add_description("\n".join([f"### **hypothesis**: {evidence_content["metadata"]["args"]["about"]}",
-                                                                                f"**confidence** {evidence_content["metadata"]["args"]["confidence"]}",
-                                                                                "**suggests relationship**",
-                                                                                f"* source_id: {source_id}",
-                                                                                f"* relationship_type: {evidence_content["metadata"]["args"]["relationship_type"]}",
-                                                                                f"* target_id: {target_id}",
-                                                                                f"**because**: {evidence_content["metadata"]["args"]["explanation"]}"]))
-        
-        whitelist_builder_map[source_id.execution_id].allow_info_type(target_id.execution_id, fix_info_type(target_id.type_1), lower_camel_to_snake(target_id.type_2))
-        
-        
+        try:
+            source_id = ArtifactId(evidence_content["metadata"]["args"]["source_id"])
+            target_id = ArtifactId(evidence_content["metadata"]["args"]["target_id"])
+            
+            whitelist_builder_map[source_id.execution_id].allow_all_info(source_id.execution_id)
+            
+            whitelist_builder_map[source_id.execution_id].set_source_id(source_id.execution_id)
+            
+            whitelist_builder_map[source_id.execution_id].add_description("\n".join([f"### **hypothesis**: {evidence_content["metadata"]["args"]["about"]}",
+                                                                                    f"**confidence** {evidence_content["metadata"]["args"]["confidence"]}",
+                                                                                    "**suggests relationship**",
+                                                                                    f"* source_id: {source_id}",
+                                                                                    f"* relationship_type: {evidence_content["metadata"]["args"]["relationship_type"]}",
+                                                                                    f"* target_id: {target_id}",
+                                                                                    f"**because**: {evidence_content["metadata"]["args"]["explanation"]}"]))
+            
+            whitelist_builder_map[source_id.execution_id].allow_info_type(target_id.execution_id, fix_info_type(target_id.type_1), lower_camel_to_snake(target_id.type_2))
+        except Exception as e:
+            print(f"{evidence_content} caused {e}")
+            
         
     results = []
     for execution_source, wlb in whitelist_builder_map.items():

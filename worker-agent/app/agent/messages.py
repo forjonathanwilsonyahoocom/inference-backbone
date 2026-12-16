@@ -33,7 +33,6 @@ def tool_tokens(wrapper: ToolCallResultWrapper,
 
 def deduped_distillation(config: AgentRequest,
                        metrics: MetricsWrapper, 
-                       distillation_llm: ChatOllama, 
                        compact: Compaction, 
                        history: List[Iteration],
                        all_the_way_to_end: bool = True) -> (Compaction, str):
@@ -81,7 +80,7 @@ def deduped_distillation(config: AgentRequest,
         
     for iteration in reversed(deduplicated):
         if token_quota < 0:
-            compact = get_distillation(config, metrics, distillation_llm, compact, iteration.iteration, send_to_distill)
+            compact = get_distillation(config, metrics, compact, iteration.iteration, send_to_distill)
             send_to_distill = []
             token_quota = config.distill_at
         
@@ -104,7 +103,7 @@ def deduped_distillation(config: AgentRequest,
 
     
     if all_the_way_to_end and len(send_to_distill) > 0:
-        compact = get_distillation(config, metrics, distillation_llm, compact, history[-1].iteration, send_to_distill)
+        compact = get_distillation(config, metrics, compact, history[-1].iteration, send_to_distill)
         
     summary =  make_summary_message(compact, not all_the_way_to_end)
         
@@ -112,7 +111,6 @@ def deduped_distillation(config: AgentRequest,
 
 def derive_message_list(config: AgentRequest,
                         metrics: MetricsWrapper, 
-                        distillation_llm: ChatOllama, 
                         compact: Compaction, 
                         history: List[Iteration]) -> (Compaction, List[Any]):
     """Build the message list to send to the LLM.
@@ -211,7 +209,7 @@ tool result follows:\n"""
             
     send_to_llm.reverse()
     
-    compact, summary = deduped_distillation(config, metrics, distillation_llm, compact, history, False)
+    compact, summary = deduped_distillation(config, metrics, compact, history, False)
     metrics.emit(summary_gauge(live_total + estimate_tokens(summary)))    
 
     permanent = [

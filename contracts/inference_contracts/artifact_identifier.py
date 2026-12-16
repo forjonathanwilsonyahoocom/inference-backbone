@@ -22,17 +22,27 @@ print(validate_artifact_id(test_string4))  # Should not match
 print(validate_artifact_id(test_string5))  # Should match
 """
 
-_ARTIFACT_ID_PATTERN = re.compile(
+_UUID7_PATTERN = (
     r"[0-9a-f]{8}-"
     r"[0-9a-f]{4}-"
     r"7[0-9a-f]{3}-"
     r"[89ab][0-9a-f]{3}-"
     r"[0-9a-f]{12}"
+)
+
+_EXECUTION_ID_PATTERN = re.compile(_UUID7_PATTERN)
+
+_ARTIFACT_ID_PATTERN = re.compile(
+    _UUID7_PATTERN +
     r"(?:_[a-z][a-zA-Z0-9]*_(?:0|[1-9][0-9]*))+"
 )
 
 VALIDATION_ERROR_MESSAGE = "Expected UUID7[_type_number]+ identifier, EXAMPLES: [01a242d6-d651-71e5-926b-b48655ae1e26_state_23, 01a242d6-d651-71e5-926b-b48655ae1e26_state_23_observation_30]"
 
+def is_execution_id(text: str):
+    if _EXECUTION_ID_PATTERN.fullmatch(text):
+        return True
+    return False
 
 def camelcase(s: str) -> str:
     """Convert snake_case to lowerCamelCase."""

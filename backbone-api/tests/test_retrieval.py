@@ -5,7 +5,7 @@ from main import app
 import os
 import tempfile
 import shutil
-
+from contracts.inference_contracts.artifact_identifier import ArtifactId, is_execution_id
 
 # Fixture for managing the temporary test environment
 @pytest.fixture(scope="function")
@@ -128,3 +128,21 @@ def test_that_malfomed_id_throws(setup_test_data):
     
     assert crashed
 
+
+def test_that_execution_ids_can_be_detected():
+    """A doc_type with no stored files must be absent from the response."""
+    base_id = "01a242d6-d651-71e5-926b-b48655ae1e26"
+    
+    assert is_execution_id(base_id)
+
+    assert not is_execution_id(f"Blah{base_id}")
+
+    assert not is_execution_id(f"{base_id}_blah_1")
+
+
+def test_that_item_0_is_allowed():
+     item_id = "01a27d13-13e3-7534-bc82-fa857c19a4e5_state_6_completedSteps_0"
+
+     artifact_id =ArtifactId(item_id)
+     print(artifact_id)
+     assert True
