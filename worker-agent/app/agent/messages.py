@@ -143,17 +143,11 @@ def derive_message_list(config: AgentRequest,
             compact.truncated_at = iteration.iteration
             break
             
-        live_total += iter_tokens(iteration)
-        layer += 1
-        metrics.emit(layer_metric_labeler_message({"layer" : str(layer)}, live_total))
-
         token_quota -= iter_tokens(iteration)
-        
+        at_least_one_result = False
+
         try:
             for wrapper in reversed(iteration.tool_call_results):
-                live_total += tool_tokens(wrapper)
-                layer += 1
-                metrics.emit(layer_metric_labeler_result({"layer" : str(layer)}, live_total))
                 
                 fp = (wrapper.tool_call_fingerprint, wrapper.result_fingerprint)
                 if fp in seen_fingerprints:
@@ -161,9 +155,13 @@ def derive_message_list(config: AgentRequest,
                     continue
                     
                 seen_fingerprints.add(fp)
-                               
                 if wrapper.is_silenced:
                     continue
+                #only count towards live total when tool result is actually included
+                at_least_one_result = True
+                live_total += tool_tokens(wrapper)
+                layer += 1
+                metrics.emit(layer_metric_labeler_result({"layer" : str(layer)}, live_total))
             
                 #we add these backwards because we are building from the end of the list
                 tool_content = f"{getattr(wrapper, 'tool_call_result_compressed') or wrapper.tool_call_result}"
@@ -200,8 +198,11 @@ tool result follows:\n"""
                         tool_call_id=wrapper.tool_call_id,
                     )
                 )
-
-            send_to_llm.append(getattr(iteration, 'model_response_compressed') or iteration.model_response) 
+            if at_least_one_result:
+                live_total += iter_tokens(iteration)
+                layer += 1
+                metrics.emit(layer_metric_labeler_message({"layer" : str(layer)}, live_total))
+                send_to_llm.append(getattr(iteration, 'model_response_compressed') or iteration.model_response) 
         except Exception as e:
             print(e)
             print(iteration)
