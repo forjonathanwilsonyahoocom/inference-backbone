@@ -203,9 +203,11 @@ def test_state_object():
          completed_steps=[{"step": "Load file",
                            "result": "Read a1 successfully.",
                            "confidence": 0.95}],
-         decisions=[{"step": "Load file",
-                           "result": "Read a1 successfully.",
+         decisions=[{"subject": "Load file",
+                           "question": "Read a1 successfully?",
+                           "status" : "pending"
                            "confidence": 0.95}]
      )
+
      print(state.json(indent=2))
 
