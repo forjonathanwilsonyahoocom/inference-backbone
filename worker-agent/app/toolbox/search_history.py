@@ -68,7 +68,7 @@ def search_history_function(about: str, query: str, limit: int, execution_id: st
     payload = {
         "query": query,
         "limit": limit,
-        "info_type" : "Evidence",
+        "info_type": ["Evidence"],
     }
     if instance_number is not None:
         payload["instance_number"] = [instance_number]
