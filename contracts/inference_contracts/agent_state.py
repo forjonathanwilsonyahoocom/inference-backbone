@@ -205,7 +205,7 @@ def test_state_object():
                            "confidence": 0.95}],
          decisions=[{"subject": "Load file",
                            "question": "Read a1 successfully?",
-                           "status" : "pending"
+                           "status" : "pending",
                            "confidence": 0.95}]
      )
 
