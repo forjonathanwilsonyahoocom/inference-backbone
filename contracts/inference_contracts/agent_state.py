@@ -9,7 +9,7 @@ from contracts.inference_contracts.artifact_identifier import ArtifactId
 # 1️⃣  Artifact
 # --------------------------------------------------------------------------- #
 ArtifactType = Literal["file", "web_fetch", "llm_intent"]
-
+DecisionState = Literal["pending", "accepted", "rejected"]
 
 class Artifact(BaseModel):
     """Represents a useful fragment of a tool’s output."""
@@ -120,6 +120,31 @@ class CompletedStep(BaseModel):
             raise ValueError("confidence must be between 0 and 1")
         return v
 
+
+# --------------------------------------------------------------------------- #
+# 5️⃣  Completed Step
+# --------------------------------------------------------------------------- #
+class Decision(BaseModel):
+    subject: str = Field(description="domain of decision")
+    question: str = Field(description="what are we deciding")
+    confidence: float
+    status: DecisionState
+
+    @field_validator("subject", "question")
+    @classmethod
+    def not_empty(cls, v: str) -> str:
+        if not v:
+            raise ValueError("must not be empty")
+        return v
+
+    @field_validator("confidence")
+    @classmethod
+    def in_range(cls, v: float) -> float:
+        if not 0 <= v <= 1:
+            raise ValueError("confidence must be between 0 and 1")
+        return v
+
+
 # --------------------------------------------------------------------------- #
 # 6️⃣  Root Model – the overall “state” container
 # --------------------------------------------------------------------------- #
@@ -133,6 +158,7 @@ class AgentState(BaseModel):
     understandings: List[Understanding] = []
     hypotheses: List[Hypothesis] = []
     completed_steps: List[CompletedStep] = []
+    decisions: List[Decision] = []
 
     # ---- before‑mode list coercion ---------------------------------------
     @field_validator(
@@ -141,6 +167,7 @@ class AgentState(BaseModel):
         "understandings",
         "hypotheses",
         "completed_steps",
+        "decisions",
         mode="before",
     )
     @classmethod
@@ -174,6 +201,9 @@ def test_state_object():
                        "status": "pending",
                        "confidence": 0.5}],
          completed_steps=[{"step": "Load file",
+                           "result": "Read a1 successfully.",
+                           "confidence": 0.95}],
+         decisions=[{"step": "Load file",
                            "result": "Read a1 successfully.",
                            "confidence": 0.95}]
      )

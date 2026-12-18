@@ -7,7 +7,8 @@ from contracts.inference_contracts.agent_state import (
     Observation,
     Understanding,
     Hypothesis,
-    CompletedStep
+    CompletedStep,
+    Decision
 )
 from contracts.inference_contracts.info import InfoContainer, InfoNode
 from contracts.inference_contracts.info_chunk import InfoChunk
@@ -20,6 +21,7 @@ from util.identity import context_based_id
 from clients.weaviate import get_weaviate_client, ensure_weaviate_collection
 import json
 from projections.graphdb.turtle import write_object_to_graphdb
+from typing import Type
 
 ingest_agent_state_router = APIRouter()
 
@@ -29,9 +31,10 @@ registered_types = {"artifacts" : Artifact,
                     "understandings" : Understanding,
                     "hypotheses" : Hypothesis,
                     "completed_steps" : CompletedStep,
+                    "decisions" : Decision,
                     }
 
-def get_type_by_name(section):
+def get_type_by_name(section) -> Type:
     return registered_types.get(section, Dict)
     
 @ingest_agent_state_router.post("/ingest/agent_state")
@@ -67,7 +70,7 @@ async def agent_state_ingest(payload: InfoContainer[Dict]) -> Dict:
         async with OllamaEmbeddingProvider() as embedding_provider:
             total_chunk_count = 0
             chunk_ids = []
-            for section in ["artifacts", "observations", "understandings", "hypotheses", "completed_steps"]:
+            for section in ["artifacts", "observations", "understandings", "hypotheses", "completed_steps", "decisions"]:
                 for i, section_item_extended in enumerate(payload.contains.get("state_parts",{}).get(section, [])):
                     section_item_id = section_item_extended["id"] #no fallback here missing id is failure
                     section_item = section_item_extended["contains"] #no fallback here missing id is failure

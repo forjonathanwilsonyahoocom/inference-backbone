@@ -26,6 +26,12 @@ def agent_state_extractor(observed_keys: set, to_dict: dict, state: dict):
             collected.append(f"""* id `{item["id"]}`: tried: {item["contains"]["step"]} saw: {item["contains"]["result"]} confidence: {item["contains"]["confidence"]}""")
                 
     
+    if state["contains"]["state_parts"].get("decisions",[]):
+        collected.append("## on this range agent appears to have: ")
+        for item in state["contains"]["state_parts"].get("decisions",[{"decided" : "nothing", "status" : "none"}]):
+            collected.append(f"""* id `{item["id"]}`: considered: {item["contains"]["subject"]} specifically: {item["contains"]["question"]} with status: {item["contains"]["status"]} confidence: {item["contains"]["confidence"]}""")
+                
+    
     to_dict["from"] = state["info"]["instance_number_start"]
     to_dict["to"] = state["info"]["instance_number_end"]
     to_dict["summary"] = "\n\n".join(collected)

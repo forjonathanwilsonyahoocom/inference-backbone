@@ -20,7 +20,7 @@ Below that line are the artifacts, etc. that the tool produced.
 **Output rules**
 
 1. Output **only** the JSON object – no prose, no comments, no extra keys.  
-2. Include the keys: `artifacts`, `observations`, `understandings`, `hypotheses`, `completed_steps`.  
+2. Include the keys: `artifacts`, `observations`, `understandings`, `hypotheses`, `completed_steps`, `decisions`.  
 3. Each key must contain a list (empty if nothing to report).  
 4. Add a `confidence` value as indicated in the `AgentState` schema.
 5. If a `result_assessed` line is present, use its `utility` value to decide how much detail to keep:  
