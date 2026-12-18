@@ -81,6 +81,7 @@ def run_agent(
             ingest_tool_event(config.execution_id, te)
     temp_escalation_amount = 0.05
     temp_escalation = 0
+    
     while iteration < config.max_iterations: 
         # Temperature escalation counter for recreating the worker LLM on failure.
         # Incremented at each recreation site (unknown-tool call, tool-execution
@@ -111,10 +112,12 @@ def run_agent(
                 content = (response.content or "").strip()
                 
                 looks_like_json = content.startswith("{") or content.startswith("[")
+                
+                looks_like_codefence = content.startswith("```")
 
                 metrics.emit(token_gauge(getattr(response, "usage_metadata", {}).get("input_tokens", 0)))
                 
-                if len(tool_calls) > 0 or (not tool_calls and len(content) > 4 and (not looks_like_json)) :
+                if len(tool_calls) > 0 or (not tool_calls and len(content) > 4 and (not looks_like_json) and (not looks_like_codefence)) :
                     break
                 
                 add_tool_event(
@@ -128,11 +131,15 @@ def run_agent(
                     )
                 )
                 if looks_like_json:
-
                     temp_escalation = temp_escalation + temp_escalation_amount
                     llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
                     metrics.emit(failure_metric_labeler({"failure": "model response has json content and no tool calls"}))
-                    retry_notes += [response, HumanMessage("Your response shows no tool calls, but the content looks like it might be tool args. Return tool calls, or a final string answer as content only.")]
+                    retry_notes += [response, HumanMessage("Your response shows no tool calls, but the user facing content looks like JSON. If you need a tool, invoke an available tool using the tool-calling interface. If you're ready to answer the user, return only a user-facing text response that does not begin with JSON or codefence.")]
+                elif looks_like_codefence:
+                    temp_escalation = temp_escalation + temp_escalation_amount
+                    llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
+                    metrics.emit(failure_metric_labeler({"failure": "model response starts with codefence and no tool calls"}))
+                    retry_notes += [response, HumanMessage("Your response shows no tool calls, but the user facing content starts with a codefence. If you need a tool, invoke an available tool using the tool-calling interface. If you're ready to answer the user, return only a user-facing text response that does not begin with JSON or codefence.")]
                 else:
                     temp_escalation = temp_escalation + temp_escalation_amount
                     llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
