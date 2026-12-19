@@ -43,6 +43,7 @@ def materialize_agent_request(scaffold: AgentRequest) -> AgentRequest:
         distillation_num_predict=scaffold.distillation_num_predict if scaffold.distillation_num_predict is not None else 20_000,
         distillation_delta_model=scaffold.distillation_delta_model if scaffold.distillation_delta_model is not None else "gpt-oss:20b",
         verbose=scaffold.verbose if scaffold.verbose is not None else False,
+        internal_flags={},
     )
 
     

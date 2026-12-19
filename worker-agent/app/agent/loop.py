@@ -17,25 +17,7 @@ from langchain_core.tools import tool
 from agent.telemetry import ingest_tool_event, ToolEvent
 from toolbox.util import SIDE_EFFECT_TOOLS
 
-
-def create_worker_llm(config: AgentRequest, tools: Dict, temp_adjust: float = 0.0) -> ChatOllama:
-    """Build the worker LLM from the ``worker_*`` config fields.
-
-    Mirrors :func:`compaction.create_distill_llm` (which builds the
-    distillation client) so that the LLM can be owned by the agent loop and
-    rebuilt on failure/stagnation. Unlike the distillation client this one is
-    the main tool user and is *not* wrapped with ``.with_structured_output``.
-    """
-    llm = ChatOllama(
-        model=config.worker_model,
-        base_url=config.base_url,
-        temperature=min(config.worker_temp + temp_adjust, 1.0),
-        num_ctx=config.worker_num_ctx,
-        num_predict=config.worker_num_predict,
-    )
-    
-    return llm.bind_tools(list(tools.values()))
-
+from agent.normalizer import normalize_aimessage, create_worker_llm
 
     
 def run_agent(
@@ -104,7 +86,7 @@ def run_agent(
         for retry in range(10):
             
             try:
-                response = llm_with_tools.invoke(send_to_llm + retry_notes)
+                response = normalize_aimessage(config, tools, llm_with_tools, send_to_llm + retry_notes)
 
                 this_iteration.model_response = response
                 
