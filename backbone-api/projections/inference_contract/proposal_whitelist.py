@@ -13,7 +13,7 @@ class WhitelistBuilder:
         self._data[execution_id] = UNRESTRICTED
 
     def set_source_id(self, execution_id_source: str):
-        self._source_id = f" from execution_id {execution_id_source}"
+        self._source_id = execution_id_source
 
     def allow_info_type(self, execution_id: str, info_type: str, source_type: str | None = None) -> None:
         exec_entry = self._data.get(execution_id)
@@ -69,7 +69,7 @@ class WhitelistBuilder:
                     itype: [] if sources == UNRESTRICTED else sorted(sources)
                     for itype, sources in info_map.items()
                 }
-        return result, self._source_id, self.get_whitelist_description()+f"\n\nMISSION:\n# investigate and add edges{self._source_id}\n## proposed links:\n"+"\n\n".join(self._description)
+        return result, self._source_id, self.get_whitelist_description()+f"\n\nMISSION:\n# investigate and add edges from execution_id {self._source_id}\n## proposed links:\n"+"\n\n".join(self._description)
 
             
     def build_for_context_expansion(self) -> dict[str, dict[str, list[str]]]:
