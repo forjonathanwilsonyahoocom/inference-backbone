@@ -25,4 +25,4 @@ class SearchGraphRequest(BaseModel):
 class ContextExpansionRequest(BaseModel):
     text: str
     distance_cutoff: float = 0.3
-    whitelist: Optional[Dict[str, List[str]]]
+    whitelist: Dict[str, List[str]] = {}
