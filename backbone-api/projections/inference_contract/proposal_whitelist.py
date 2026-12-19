@@ -59,7 +59,7 @@ class WhitelistBuilder:
                 
         return whitelist_system_prompt
             
-    def build(self) -> dict[str, dict[str, list[str]]]:
+    def build_for_edge_creation(self) -> dict[str, dict[str, list[str]]]:
         result: dict[str, dict[str, list[str]]] = {}
         for eid, info_map in self._data.items():
             if info_map == UNRESTRICTED:

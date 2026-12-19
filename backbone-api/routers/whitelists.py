@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException
 from util.sorting import sort_identifiers
 from projections.inference_contract.proposal_whitelist import WhitelistBuilder
 from contracts.inference_contracts.artifact_identifier import ArtifactId
-from contracts.general_contracts.comms import TextRequest, SearchRequest
+from contracts.general_contracts.comms import ContextExpansionRequest, SearchRequest
 from util.chunker import chunk_text
 from routers.search import perform_embedding_search
 
@@ -107,7 +107,7 @@ async def whitelist_from_proposed_relationships(execution_id: str) -> list[dict]
     results = []
     for execution_source, wlb in whitelist_builder_map.items():
         print("whitelist_from_proposed_relationships : source" , execution_source)
-        whitelist, source_execution_id, description = wlb.build()
+        whitelist, source_execution_id, description = wlb.build_for_edge_creation()
         
         results.append({"whitelist" : whitelist,
                         "source_execution_id" : source_execution_id,
@@ -118,7 +118,7 @@ async def whitelist_from_proposed_relationships(execution_id: str) -> list[dict]
         
 
 @whitelist_router.post("/whitelist/context_expansion")
-async def whitelist_from_task_for_context_expansion(payload: TextRequest) -> dict:
+async def whitelist_from_task_for_context_expansion(payload: ContextExpansionRequest) -> dict:
     raw_chunks = chunk_text(payload.text)
     executions_to_allow = set()
 
@@ -128,7 +128,7 @@ async def whitelist_from_task_for_context_expansion(payload: TextRequest) -> dic
 
         for result in results:
             # Filter by distance
-            if result["distance"] <= 0.4:
+            if result["distance"] <= payload.distance_cutoff:
                 # Add execution_id to the set
                 execution_id = result["properties"].get("execution_id")
                 if execution_id:
@@ -137,7 +137,10 @@ async def whitelist_from_task_for_context_expansion(payload: TextRequest) -> dic
     wlb = WhitelistBuilder()
 
     for execution_id in executions_to_allow:
-        wlb.allow_info_type(execution_id, "AgentState", None)
+        for info_type, source_types in getattr(payload, "whitelist", {"AgentState": [None]}):
+            for source_type in source_types:
+                wlb.allow_info_type(execution_id, info_type, source_type)
+
         wlb.add_description(f"execution_id {execution_id} seems to have some related context")
 
     whitelist, description = wlb.build_for_context_expansion()

@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List
+from typing import List, Dict
 
 class SearchRequest(BaseModel):
     query: str
@@ -22,5 +22,7 @@ class SearchGraphRequest(BaseModel):
     limit: int = 8
     seed_ids: List[str]
 
-class TextRequest(BaseModel):
+class ContextExpansionRequest(BaseModel):
     text: str
+    distance_cutoff: float = 0.3
+    whitelist: Dict[str, List[str]] | None = None
