@@ -69,7 +69,7 @@ class WhitelistBuilder:
                     itype: [] if sources == UNRESTRICTED else sorted(sources)
                     for itype, sources in info_map.items()
                 }
-        return result, self.get_whitelist_description()+f"\n\nMISSION:\n# investigate and add edges{self._source_id}\n## proposed links:\n"+"\n\n".join(self._description)
+        return result, self._source_id, self.get_whitelist_description()+f"\n\nMISSION:\n# investigate and add edges{self._source_id}\n## proposed links:\n"+"\n\n".join(self._description)
 
             
     def build_for_context_expansion(self) -> dict[str, dict[str, list[str]]]:

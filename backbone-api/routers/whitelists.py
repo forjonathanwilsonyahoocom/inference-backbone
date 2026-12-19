@@ -107,10 +107,11 @@ async def whitelist_from_proposed_relationships(execution_id: str) -> list[dict]
     results = []
     for execution_source, wlb in whitelist_builder_map.items():
         print("whitelist_from_proposed_relationships : source" , execution_source)
-        whitelist, description = wlb.build()
+        whitelist, source_execution_id, description = wlb.build()
         
-
-        results.append({"whitelist" : whitelist, "description" :  description})
+        results.append({"whitelist" : whitelist,
+                        "source_execution_id" : source_execution_id,
+                        "description" :  description})
         
     
     return results
