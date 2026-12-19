@@ -58,10 +58,8 @@ def create_worker_llm(config: AgentRequest, tools: Dict, temp_adjust: float = 0.
 
 def normalize_aimessage(config: AgentRequest, tools: Dict, llm_might_bind, messages) -> AIMessage:
     
-    global compatability_mode
-
     try:
-        if compatability_mode.isOn:
+        if config.internal_flags.get("compatability_mode", False):
             message = llm_might_bind.invoke(messages)
             calls = getattr(message, "tool_calls", [])
 
