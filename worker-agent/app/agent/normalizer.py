@@ -83,9 +83,10 @@ def normalize_aimessage(config: AgentRequest, tools: Dict, llm_might_bind, messa
     except Exception as e:
         if "does not support tools" not in str(e):
             raise
-
         config.internal_flags["compatability_mode"] = True
         crash_count = config.internal_flags.get("crash_count",0)
+
+        print(f"trying to enter compatabilty mode attempt {crash_count}")
         if crash_count == 0:
             config.system_message = f"{_get_tool_docs(tools)} \n {config.system_message}"
         elif crash_count > 3:
