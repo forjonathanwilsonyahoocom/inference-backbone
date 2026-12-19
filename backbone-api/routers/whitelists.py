@@ -136,8 +136,9 @@ async def whitelist_from_task_for_context_expansion(payload: ContextExpansionReq
 
     wlb = WhitelistBuilder()
 
+    incoming_whitelist = payload.whitelist or {"AgentState": [None]}
     for execution_id in executions_to_allow:
-        for info_type, source_types in getattr(payload, "whitelist", {"AgentState": [None]}):
+        for info_type, source_types in incoming_whitelist.items():
             for source_type in source_types:
                 wlb.allow_info_type(execution_id, info_type, source_type)
 
