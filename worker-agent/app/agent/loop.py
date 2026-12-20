@@ -97,7 +97,11 @@ def run_agent(
                 
                 looks_like_codefence = content.startswith("```")
 
-                metrics.emit(token_gauge(getattr(response, "usage_metadata", {}).get("input_tokens", 0)))
+                try:
+                    metrics.emit(token_gauge(getattr(response, "usage_metadata", {}).get("input_tokens", 0)))
+                except:
+                    if config.verbose:
+                        print("no usage_metadata input_tokens")
                 
                 if len(tool_calls) > 0 or (not tool_calls and len(content) > 4 and (not looks_like_json) and (not looks_like_codefence)) :
                     break
@@ -116,17 +120,17 @@ def run_agent(
                     temp_escalation = temp_escalation + temp_escalation_amount
                     llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
                     metrics.emit(failure_metric_labeler({"failure": "model response has json content and no tool calls"}))
-                    retry_notes += [response, HumanMessage("Your response shows no tool calls, but the user facing content looks like JSON. If you need a tool, invoke an available tool using the tool-calling interface. If you're ready to answer the user, return only a user-facing text response that does not begin with JSON or codefence.")]
+                    retry_notes += [response, HumanMessage("Your response shows no tool_calls, but the content looks like JSON. If you need a tool, Return tool_calls, or a final string answer as content only that does not begin with JSON or codefence.")]
                 elif looks_like_codefence:
                     temp_escalation = temp_escalation + temp_escalation_amount
                     llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
                     metrics.emit(failure_metric_labeler({"failure": "model response starts with codefence and no tool calls"}))
-                    retry_notes += [response, HumanMessage("Your response shows no tool calls, but the user facing content starts with a codefence. If you need a tool, invoke an available tool using the tool-calling interface. If you're ready to answer the user, return only a user-facing text response that does not begin with JSON or codefence.")]
+                    retry_notes += [response, HumanMessage("Your response shows no tool_calls, but the content starts with a codefence. If you need a tool, Return tool_calls, or a final string answer as content only that does not begin with JSON or codefence.")]
                 else:
                     temp_escalation = temp_escalation + temp_escalation_amount
                     llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
                     metrics.emit(failure_metric_labeler({"failure": "model response was empty or invalid"}))
-                    retry_notes += [response, HumanMessage("Your response was empty or invalid. Return tool calls, or a final string answer as content only.")]
+                    retry_notes += [response, HumanMessage("Your response was empty or invalid. Return tool_calls, or a final string answer as content only.")]
             except Exception as e:
                 add_tool_event(
                     ToolEvent(
@@ -140,7 +144,7 @@ def run_agent(
                 metrics.emit(failure_metric_labeler({"failure": f"model response was unparsible"}))
                 temp_escalation = temp_escalation + temp_escalation_amount
                 llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
-                retry_notes.append(HumanMessage(f"Last response failed tool-call parsing: {e}. Return tool calls, or a final string answer as content only."))
+                retry_notes.append(HumanMessage(f"Last response failed tool-call parsing: {e}. Return tool_calls, or a final string answer as content only."))
         else:
             current_compaction, distillation = deduped_distillation(config, metrics, current_compaction, full_thread_history)
             
