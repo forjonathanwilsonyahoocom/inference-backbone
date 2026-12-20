@@ -17,25 +17,7 @@ from langchain_core.tools import tool
 from agent.telemetry import ingest_tool_event, ToolEvent
 from toolbox.util import SIDE_EFFECT_TOOLS
 
-
-def create_worker_llm(config: AgentRequest, tools: Dict, temp_adjust: float = 0.0) -> ChatOllama:
-    """Build the worker LLM from the ``worker_*`` config fields.
-
-    Mirrors :func:`compaction.create_distill_llm` (which builds the
-    distillation client) so that the LLM can be owned by the agent loop and
-    rebuilt on failure/stagnation. Unlike the distillation client this one is
-    the main tool user and is *not* wrapped with ``.with_structured_output``.
-    """
-    llm = ChatOllama(
-        model=config.worker_model,
-        base_url=config.base_url,
-        temperature=min(config.worker_temp + temp_adjust, 1.0),
-        num_ctx=config.worker_num_ctx,
-        num_predict=config.worker_num_predict,
-    )
-    
-    return llm.bind_tools(list(tools.values()))
-
+from agent.normalizer import normalize_aimessage, create_worker_llm
 
     
 def run_agent(
@@ -104,7 +86,7 @@ def run_agent(
         for retry in range(10):
             
             try:
-                response = llm_with_tools.invoke(send_to_llm + retry_notes)
+                response = normalize_aimessage(config, tools, llm_with_tools, send_to_llm + retry_notes)
 
                 this_iteration.model_response = response
                 
@@ -115,7 +97,11 @@ def run_agent(
                 
                 looks_like_codefence = content.startswith("```")
 
-                metrics.emit(token_gauge(getattr(response, "usage_metadata", {}).get("input_tokens", 0)))
+                try:
+                    metrics.emit(token_gauge(getattr(response, "usage_metadata", {}).get("input_tokens", 0)))
+                except:
+                    if config.verbose:
+                        print("no usage_metadata input_tokens")
                 
                 if len(tool_calls) > 0 or (not tool_calls and len(content) > 4 and (not looks_like_json) and (not looks_like_codefence)) :
                     break
@@ -134,17 +120,17 @@ def run_agent(
                     temp_escalation = temp_escalation + temp_escalation_amount
                     llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
                     metrics.emit(failure_metric_labeler({"failure": "model response has json content and no tool calls"}))
-                    retry_notes += [response, HumanMessage("Your response shows no tool calls, but the user facing content looks like JSON. If you need a tool, invoke an available tool using the tool-calling interface. If you're ready to answer the user, return only a user-facing text response that does not begin with JSON or codefence.")]
+                    retry_notes += [response, HumanMessage("Your response shows no tool_calls, but the content looks like JSON. If you need a tool, Return tool_calls, or a final string answer as content only that does not begin with JSON or codefence.")]
                 elif looks_like_codefence:
                     temp_escalation = temp_escalation + temp_escalation_amount
                     llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
                     metrics.emit(failure_metric_labeler({"failure": "model response starts with codefence and no tool calls"}))
-                    retry_notes += [response, HumanMessage("Your response shows no tool calls, but the user facing content starts with a codefence. If you need a tool, invoke an available tool using the tool-calling interface. If you're ready to answer the user, return only a user-facing text response that does not begin with JSON or codefence.")]
+                    retry_notes += [response, HumanMessage("Your response shows no tool_calls, but the content starts with a codefence. If you need a tool, Return tool_calls, or a final string answer as content only that does not begin with JSON or codefence.")]
                 else:
                     temp_escalation = temp_escalation + temp_escalation_amount
                     llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
                     metrics.emit(failure_metric_labeler({"failure": "model response was empty or invalid"}))
-                    retry_notes += [response, HumanMessage("Your response was empty or invalid. Return tool calls, or a final string answer as content only.")]
+                    retry_notes += [response, HumanMessage("Your response was empty or invalid. Return tool_calls, or a final string answer as content only.")]
             except Exception as e:
                 add_tool_event(
                     ToolEvent(
@@ -158,7 +144,7 @@ def run_agent(
                 metrics.emit(failure_metric_labeler({"failure": f"model response was unparsible"}))
                 temp_escalation = temp_escalation + temp_escalation_amount
                 llm_with_tools = create_worker_llm(config, tools, temp_adjust=temp_escalation)
-                retry_notes.append(HumanMessage(f"Last response failed tool-call parsing: {e}. Return tool calls, or a final string answer as content only."))
+                retry_notes.append(HumanMessage(f"Last response failed tool-call parsing: {e}. Return tool_calls, or a final string answer as content only."))
         else:
             current_compaction, distillation = deduped_distillation(config, metrics, current_compaction, full_thread_history)
             

@@ -31,6 +31,8 @@ class AgentRequest(BaseModel):
     distillation_num_predict:  Optional[int] = 5000
     distillation_delta_model: Optional[str] = "llama3.2:3b"
     verbose: Optional[bool] = False
+    internal_flags: Optional[Dict] = {} #this is internal use
+    
 
 class AgentRequestInfoLimiter(BaseModel):
     """
