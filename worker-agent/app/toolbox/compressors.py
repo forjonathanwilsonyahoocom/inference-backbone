@@ -25,6 +25,7 @@ from toolbox.search_info import compress_search_info
 from toolbox.propose_relationship import compress_propose_relationship
 from toolbox.form_graph_edge import compress_form_graph_edge
 from toolbox.search_limited_info import compress_search_limited_info
+from toolbox.ponder import compress_ponder
 from agent.models import Iteration, ToolCallResultWrapper
 from contracts.inference_contracts.worker_agent_request import AgentRequest
 
@@ -52,6 +53,7 @@ COMPRESSORS: Dict[str, Callable[[Any, int], Any]] = {
     "propose_relationship" : compress_propose_relationship,
     "form_graph_edge" : compress_form_graph_edge,
     "search_limited_info" : compress_search_limited_info,
+    "ponder" : compress_ponder,
 }
 
 # Helper to get a compressor or identity
@@ -59,7 +61,7 @@ COMPRESSORS: Dict[str, Callable[[Any, int], Any]] = {
 def get_compressor(tool_name: str) -> Callable[[Any], Any]:
     return COMPRESSORS.get(tool_name, lambda x, y: x)
 
-TRY_SEMANTIC_COMPRESSOR: Set[str] = {"read_file", "web_fetch", "run_in_workspace"}
+TRY_SEMANTIC_COMPRESSOR: Set[str] = {"read_file", "web_fetch", "run_in_workspace", "ponder"}
 
 def get_tool_call_about(resp: AIMessage):
     about = []

@@ -23,6 +23,7 @@ from toolbox.analyze_workspace import analyze_workspace
 from toolbox.assess_result import AssessResultWrapper
 from toolbox.search_history import SearchHistoryWrapper
 from toolbox.search_info import search_info
+from toolbox.ponder import ponder
 from toolbox.propose_relationship import propose_relationship
 from toolbox.search_limited_info import SearchLimitedInfoWrapper
 from toolbox.form_graph_edge import FormGraphEdgeWrapper
@@ -39,7 +40,8 @@ def get_context_expansion_toolchain(config: AgentRequest, limiter: AgentRequestI
     assess_result_wrapper = AssessResultWrapper(config)
     search_limited_info_wrapper = SearchLimitedInfoWrapper(limiter)
     form_graph_edge_wrapper = FormGraphEdgeWrapper(limiter, config)
-    TOOLS = [analyze_workspace, 
+    TOOLS = [ponder,
+             analyze_workspace, 
              list_files,
              read_file,
              search_file,
@@ -52,7 +54,8 @@ def get_adjudicator_toolchain(config: AgentRequest, limiter: AgentRequestInfoLim
     assess_result_wrapper = AssessResultWrapper(config)
     search_limited_info_wrapper = SearchLimitedInfoWrapper(limiter)
     form_graph_edge_wrapper = FormGraphEdgeWrapper(limiter, config)
-    TOOLS = [assess_result_wrapper.get_assess_result(),
+    TOOLS = [ponder,
+             assess_result_wrapper.get_assess_result(),
              search_limited_info_wrapper.get_search_limited_info(), 
              form_graph_edge_wrapper.get_form_graph_edge()]
     TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
@@ -61,7 +64,8 @@ def get_adjudicator_toolchain(config: AgentRequest, limiter: AgentRequestInfoLim
 
 def get_knowledge_toolchain(config: AgentRequest) -> Tuple[dict, List[Iteration]]:
     assess_result_wrapper = AssessResultWrapper(config)
-    TOOLS = [assess_result_wrapper.get_assess_result(),
+    TOOLS = [ponder,
+             assess_result_wrapper.get_assess_result(),
              search_info, 
              propose_relationship]
     TOOLS_BY_NAME = {tool.name: tool for tool in TOOLS}
@@ -71,7 +75,8 @@ def get_knowledge_toolchain(config: AgentRequest) -> Tuple[dict, List[Iteration]
 def get_toolchain(config: AgentRequest) -> Tuple[dict, List[Iteration]]:
     assess_result_wrapper = AssessResultWrapper(config)
     search_history_wrapper = SearchHistoryWrapper(config)
-    TOOLS = [analyze_workspace, 
+    TOOLS = [ponder,
+             analyze_workspace, 
              list_files, 
              read_file, 
              write_file, 
