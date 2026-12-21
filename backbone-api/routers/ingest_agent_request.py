@@ -5,7 +5,6 @@ Endpoint to ingest a Claim: persist to file, embed, store in Weaviate, write to 
 """
 from fastapi import APIRouter
 from util.file_persistence import write_to_file
-from util.embedding_provider import OllamaEmbeddingProvider
 from clients.weaviate import get_weaviate_client, ensure_weaviate_collection
 from typing import Dict
 from util.identity import context_based_id

@@ -7,7 +7,6 @@ from contracts.inference_contracts.info_chunk import InfoChunk
 from contracts.inference_contracts.artifact_identifier import validate_artifact_id
 from util.chunker import chunk_text
 from typing import List, Dict
-from util.embedding_provider import OllamaEmbeddingProvider
 from util.file_persistence import write_to_file
 from util.identity import context_based_id
 from clients.weaviate import get_weaviate_client, ensure_weaviate_collection

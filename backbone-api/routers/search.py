@@ -34,22 +34,26 @@ search_router = APIRouter()
 
 
 async def perform_embedding_search(search_request: SearchRequest) -> List[Dict]:
-    embedding_provider = OllamaEmbeddingProvider()
+    
     weaviate_client = get_weaviate_client()
     try:
-        collection = weaviate_client.collections.use("InfoChunk")
-        query_vector = await embedding_provider.embed(search_request.query)
-        filters = build_where_filter(search_request)
-        results = collection.query.near_vector(
-            near_vector=query_vector,
-            limit=search_request.limit,
-            return_metadata=MetadataQuery(distance=True),
-            filters=filters,
-        )
-        return [
-            {"properties": art.properties, "distance": art.metadata.distance}
-            for art in results.objects
-        ]
+        async with OllamaEmbeddingProvider() as embedding_provider:
+            collection = weaviate_client.collections.use("InfoChunk")
+            query_vector = await embedding_provider.embed(search_request.query)
+            filters = build_where_filter(search_request)
+            results = collection.query.near_vector(
+                near_vector=query_vector,
+                limit=search_request.limit,
+                return_metadata=MetadataQuery(distance=True),
+                filters=filters,
+            )
+            return [
+                {"properties": art.properties, "distance": art.metadata.distance}
+                for art in results.objects
+            ]
+    except Exception as e:
+        print("perform_embedding_search failed", e)
+        raise
     finally:
         weaviate_client.close()
 
