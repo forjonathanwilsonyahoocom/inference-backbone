@@ -130,15 +130,25 @@ def derive_message_list(config: AgentRequest,
     send_to_llm = []
     
     history = compress_history(config, metrics, history, compact)
-    
+
+    #run compaction before hand so we can insert summary at end of summarized info
+    compact, summary = deduped_distillation(config, metrics, compact, history, False)
+    have_inserted_summary = False
+
     live_total = 0 #used for metrics emit
     layer = 0 #used for metrics emit
     token_quota = config.truncate_at #when we stop building the message history
     is_first_message = True #used to flag for turns remaining
         
     for iteration in reversed(history):
-            
-        if token_quota < 0:
+    
+        if (not have_inserted_summary) and (iteration.iteration < compact.upto) and summary:
+            live_total = live_total + estimate_tokens(summary)
+            metrics.emit(summary_gauge(live_total))    
+            send_to_llm.append(AIMessage(content=summary))
+            have_inserted_summary = True
+
+        if token_quota <= 0:
             #we are at the truncate boundary
             compact.truncated_at = iteration.iteration
             break
@@ -203,6 +213,7 @@ tool result follows:\n"""
                 layer += 1
                 metrics.emit(layer_metric_labeler_message({"layer" : str(layer)}, live_total))
                 send_to_llm.append(getattr(iteration, 'model_response_compressed') or iteration.model_response) 
+
         except Exception as e:
             print(e)
             print(iteration)
@@ -210,17 +221,19 @@ tool result follows:\n"""
             
     send_to_llm.reverse()
     
-    compact, summary = deduped_distillation(config, metrics, compact, history, False)
-    metrics.emit(summary_gauge(live_total + estimate_tokens(summary)))    
+
+    #if we still have not inserted the summary and we have one, put it on the end
+    if (not have_inserted_summary) and summary:
+        live_total = live_total + estimate_tokens(summary)
+        metrics.emit(summary_gauge(live_total))    
+        send_to_llm.append(AIMessage(content=summary))
+        have_inserted_summary = True
+
 
     permanent = [
         SystemMessage(content=config.system_message),
         HumanMessage(content=f"{config.request}"),
     ]
-    summary_messages=[]   
-    
-    if summary:
-        summary_messages.append(AIMessage(content=summary))
-        
-    return compact, permanent + send_to_llm + summary_messages
+            
+    return compact, permanent + send_to_llm
     

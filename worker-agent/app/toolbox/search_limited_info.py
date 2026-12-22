@@ -205,7 +205,7 @@ def compress_search_limited_info(result: Any, limit: int) -> str:
     try:
         parsed = json.loads(result)
     except Exception as e:
-        print(f"failed to with {e} while parsing json {result} ")
+        print(f"failed to compress_search_limited_info with {e} while parsing json {result} ")
         return result
     if not isinstance(parsed, list):
         print(f"compress_search_evidence fails on {result}")
