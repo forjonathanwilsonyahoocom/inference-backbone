@@ -21,30 +21,15 @@ def materialize_agent_request(scaffold: AgentRequest) -> AgentRequest:
         default_prompt = ADJUDICATOR_PROMPT
     elif scaffold.mode == "context_expansion_tools":
         default_prompt = CONTEXT_EXPANSION_PROMPT
-        
-    return AgentRequest(
-        request=scaffold.request,
-        base_url=scaffold.base_url,
-        mode=scaffold.mode,
-        system_message=scaffold.system_message if scaffold.system_message is not None else default_prompt,
-        execution_id=scaffold.execution_id if scaffold.execution_id is not None else str(uuid7()),
-        max_iterations=scaffold.max_iterations if scaffold.max_iterations is not None else 150,
-        truncate_at=scaffold.truncate_at if scaffold.truncate_at is not None else 20_000, #this is a token estimate
-        distill_at=scaffold.distill_at if scaffold.distill_at is not None else 2_000, #this is a token estimate
-        compression_tiers=scaffold.compression_tiers if scaffold.compression_tiers is not None else [(10, 2000), (5, 5000), (3, 10000)], #this is a char count
-        compression_adjust_by_utility=scaffold.compression_adjust_by_utility if scaffold.compression_adjust_by_utility is not None else 1.2,
-        worker_model=scaffold.worker_model if scaffold.worker_model is not None else "gpt-oss:20b",
-        worker_temp=scaffold.worker_temp if scaffold.worker_temp is not None else 0.01,
-        worker_num_ctx=scaffold.worker_num_ctx if scaffold.worker_num_ctx is not None else 40_960,
-        worker_num_predict=scaffold.worker_num_predict if scaffold.worker_num_predict is not None else 20_000,
-        distillation_model=scaffold.distillation_model if scaffold.distillation_model is not None else "gpt-oss:20b",
-        distillation_temp=scaffold.distillation_temp if scaffold.distillation_temp is not None else 0.01,
-        distillation_num_ctx=scaffold.distillation_num_ctx if scaffold.distillation_num_ctx is not None else 40_960,
-        distillation_num_predict=scaffold.distillation_num_predict if scaffold.distillation_num_predict is not None else 20_000,
-        distillation_delta_model=scaffold.distillation_delta_model if scaffold.distillation_delta_model is not None else "gpt-oss:20b",
-        verbose=scaffold.verbose if scaffold.verbose is not None else False,
-        internal_flags={},
-    )
+
+    scaffold.system_message=scaffold.system_message if scaffold.system_message is not None else default_prompt
+    scaffold.execution_id=scaffold.execution_id if scaffold.execution_id is not None else str(uuid7())
+    scaffold.distillation_base_url=scaffold.distillation_base_url if scaffold.distillation_base_url is not None else scaffold.base_url
+    scaffold.distillation_delta_base_url=scaffold.distillation_delta_base_url if scaffold.distillation_delta_base_url is not None else scaffold.base_url
+    scaffold.internal_flags = {} #we do not allow external overrides 
+
+
+    return scaffold
 
     
 class ToolCallResultWrapper(BaseModel):

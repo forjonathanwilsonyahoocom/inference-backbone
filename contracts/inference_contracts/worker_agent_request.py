@@ -8,7 +8,7 @@ AgentToolKit = Literal["worker_tools",
                        ]
 # ---------------------------------------------------------------------------
 # 1) Scaffold – full shape, but only request, base_url and mode are required
-#    Every other field is Optional (defaults to None)
+#    Every other field is Optional
 # ---------------------------------------------------------------------------
 class AgentRequest(BaseModel):
     request: str                    # ← required
@@ -26,10 +26,15 @@ class AgentRequest(BaseModel):
     worker_num_ctx: Optional[int] = 40_960
     worker_num_predict:  Optional[int] = 10_000
     distillation_model: Optional[str] = "llama3.2:3b"
+    distillation_base_url: Optional[str] = None #setting up for the upcoming hardware, will default to base_url
     distillation_temp: Optional[float] = 0.8
     distillation_num_ctx: Optional[int] = 10000
     distillation_num_predict:  Optional[int] = 5000
     distillation_delta_model: Optional[str] = "llama3.2:3b"
+    distillation_delta_base_url: Optional[str] = None #setting up for the upcoming hardware, will default to base_url
+    distillation_delta_temp: Optional[float] = 0.8 
+    distillation_delta_num_ctx: Optional[int] = 10000
+    distillation_delta_num_predict:  Optional[int] = 5000
     verbose: Optional[bool] = False
     internal_flags: Optional[Dict] = {} #this is internal use
     

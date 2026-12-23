@@ -25,7 +25,7 @@ from langchain_core.messages import (
 def create_distill_llm(config: AgentRequest,  temp_adjust: float = 0.0) -> ChatOllama:
     distill_llm = ChatOllama(
         model=config.distillation_model,
-        base_url=config.base_url,
+        base_url=config.distillation_base_url,
         temperature=min(config.distillation_temp + temp_adjust, 1.0),
         num_ctx=config.distillation_num_ctx,
         num_predict=config.distillation_num_predict,
