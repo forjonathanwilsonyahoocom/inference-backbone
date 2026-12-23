@@ -17,10 +17,6 @@ scrape_configs:
         labels: { service: worker }
       - targets: ["validator-agent:8080"]
         labels: { service: validator }
-      - targets: ["10.42.0.1:11434"]
-        labels: { service: ollama_small }
-      - targets: ["10.42.0.192:11434"]
-        labels: { service: ollama_big }
 
 
 
