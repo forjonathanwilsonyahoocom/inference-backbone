@@ -137,7 +137,7 @@ async def ingest_episode(config: dict, execution_id: str, episode: Episode) :
     
 async def fetch_events(object_type: str, execution_id: str) -> List[Dict]:
     base_url = "http://backbone-api:8000"
-    async with httpx.AsyncClient(timeout=20) as client:
+    async with httpx.AsyncClient(timeout=10) as client:
         # 1. List evidence IDs
         list_resp = await client.get(f"{base_url}/list/{object_type}/{execution_id}")
         if list_resp.status_code != 200:
@@ -166,7 +166,7 @@ async def fetch_events(object_type: str, execution_id: str) -> List[Dict]:
 async def fetch_closest_evidence(to_claims: list[Claim], execution_id: str) -> List[Dict]:
     base_url = "http://backbone-api:8000"
     nearby = set()
-    async with httpx.AsyncClient(timeout=20) as client:
+    async with httpx.AsyncClient(timeout=10) as client:
        
         # 2. search for nearby evidence to claim content
         for claim in to_claims:
@@ -206,7 +206,7 @@ async def fetch_closest_evidence(to_claims: list[Claim], execution_id: str) -> L
 
 async def get_full_trace_file_names(execution_id: str) -> List[Dict]:
     base_url = "http://backbone-api:8000"
-    async with httpx.AsyncClient(20) as client:
+    async with httpx.AsyncClient(timeout=10) as client:
         # 1. List evidence IDs
         trace_resp = await client.get(f"{base_url}/full_trace/{execution_id}")
         if trace_resp.status_code != 200:
