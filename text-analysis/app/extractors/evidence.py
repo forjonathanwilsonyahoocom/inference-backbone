@@ -19,6 +19,14 @@ def arg_extraction(observed_keys: set, to_dict: dict, v: dict, skip: set = {"con
     
     to_dict["summary"] = ",".join(value)
     return observed_keys, to_dict
+
+def mention_extraction(observed_keys: set, to_dict: dict, v: dict, content,  skip: set = {"content", "old_text", "new_text"}):
+    value = []
+    for k, v in v.items():
+        observed_keys.add(k)
+    
+    to_dict["summary"] = f"len result={len(str(content))}"
+    return observed_keys, to_dict
     
 def append_count_json_content(observed_keys: set, to_dict: dict, v):
     summary = to_dict.get("summary", "")
@@ -80,14 +88,14 @@ def evidence_extractor(observed_keys: set, to_dict: dict, v: dict):
             observed_keys, to_dict = arg_extraction(observed_keys,  to_dict, v["metadata"]["args"])
             to_dict["summary"] = f"""{to_dict["summary"] }, resulting in : {v["content"]} """
         elif v["evidence_type"] == "list_files":
-            observed_keys, to_dict = arg_extraction(observed_keys,  to_dict, v["metadata"]["args"])
+            observed_keys, to_dict = mention_extraction(observed_keys,  to_dict, v["metadata"]["args"],  v.get("content", "empty"))
         elif v["evidence_type"] == "read_file":
-            observed_keys, to_dict = arg_extraction(observed_keys,  to_dict, v["metadata"]["args"])
+            observed_keys, to_dict = mention_extraction(observed_keys,  to_dict, v["metadata"]["args"],  v.get("content", "empty"))
         elif v["evidence_type"] == "run_command":
             observed_keys, to_dict = run_command_extraction(observed_keys,  to_dict, v)
         elif v["evidence_type"] == "search_file":
-            observed_keys, to_dict = arg_extraction(observed_keys,  to_dict, v["metadata"]["args"])
-            observed_keys, to_dict = append_count_json_content(observed_keys, to_dict, v["content"])
+            observed_keys, to_dict = mention_extraction(observed_keys,  to_dict, v["metadata"]["args"],  v.get("content", "empty"))
+            #observed_keys, to_dict = append_count_json_content(observed_keys, to_dict, v["content"])
         elif v["evidence_type"] == "search_history":
             observed_keys, to_dict = arg_extraction(observed_keys,  to_dict, v["metadata"]["args"])
             observed_keys, to_dict = append_count_json_content(observed_keys, to_dict, v["content"])
