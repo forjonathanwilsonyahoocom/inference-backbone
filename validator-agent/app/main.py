@@ -74,7 +74,7 @@ class MaterializeStructured(BaseModel):
     temp: Optional[float] = None
     num_ctx: Optional[int] = None
     num_predict: Optional[int] = None
-    base_url: str = None
+    base_url: Optional[str] = None
     prompt: Optional[str] = None
     type_name: str
     text: str
