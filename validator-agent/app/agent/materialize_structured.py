@@ -34,12 +34,14 @@ TYPE_REGISTRY: Dict[str, Dict[str, Any]] = {
 
 def get_llm_client(config: Dict[str, Any]) -> ChatOllama:
     """Initialize and return an LLM client based on the configuration."""
-    model = config.get("model", "gpt-oss:7b")
+    model = config.get("model", "gpt-oss:20b")
     temp = config.get("temp", 0.7)
     num_ctx = config.get("num_ctx", 32_768)
     num_predict = config.get("num_predict", 5_000)
     
-    return ChatOllama(model=model, base_url=default_base_url, temperature=temp, num_ctx=num_ctx, num_predict=num_predict)
+    base_url = config.get("num_ctx", default_base_url)
+
+    return ChatOllama(model=model, base_url=base_url, temperature=temp, num_ctx=num_ctx, num_predict=num_predict)
 
 
 async def extract_structured(metrics: MetricsWrapper, 

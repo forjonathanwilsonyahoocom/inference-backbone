@@ -74,6 +74,7 @@ class MaterializeStructured(BaseModel):
     temp: Optional[float] = None
     num_ctx: Optional[int] = None
     num_predict: Optional[int] = None
+    base_url: str = None
     prompt: Optional[str] = None
     type_name: str
     text: str
@@ -96,7 +97,7 @@ async def make_episode_from_report(req: MaterializeStructured):
 
 @app.post("/extract_claims")
 async def extract_claims(req: ClaimsRequest):
-    config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp)
+    config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp, base_url=req.base_url)
     config["execution_id"] = req.execution_id
     llm = create_llms(config)
     
@@ -119,7 +120,7 @@ async def extract_claims(req: ClaimsRequest):
     
 @app.post("/validate")
 async def validate(req: ValidateRequest):
-    config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp)
+    config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp, base_url=req.base_url)
     config["execution_id"] = req.execution_id
     llm = create_llms(config)
     
@@ -141,7 +142,7 @@ async def validate(req: ValidateRequest):
 async def make_episode(req: EpisodeRequest) -> Episode:
     file_names = await get_full_trace_file_names(req.execution_id)
     report = await assemble_report_from_files(file_names)
-    config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp)
+    config = get_ollama_config(model=req.model, model_context=req.model_context, model_temp=req.model_temp, base_url=req.base_url)
     config["execution_id"] = req.execution_id
     llm = create_llms(config)
     episode_llm = llm.with_structured_output(Episode)
