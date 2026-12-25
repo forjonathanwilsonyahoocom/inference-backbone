@@ -39,7 +39,7 @@ def get_llm_client(config: Dict[str, Any]) -> ChatOllama:
     num_ctx = config.get("num_ctx", 32_768)
     num_predict = config.get("num_predict", 5_000)
     
-    base_url = config.get("num_ctx", default_base_url)
+    base_url = config.get("base_url", default_base_url)
 
     return ChatOllama(model=model, base_url=base_url, temperature=temp, num_ctx=num_ctx, num_predict=num_predict)
 
