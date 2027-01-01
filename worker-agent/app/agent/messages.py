@@ -229,8 +229,7 @@ tool result follows:\n"""
 
     #if we still have not inserted the summary and we have one, put it on the end
     if (not have_inserted_summary) and summary:
-        live_total = live_total + estimate_tokens(summary)
-        metrics.emit(summary_gauge(live_total))    
+        metrics.emit(summary_gauge(estimate_tokens(summary)))    
         send_to_llm.append(AIMessage(content=summary))
         have_inserted_summary = True
 
