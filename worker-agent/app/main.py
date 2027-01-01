@@ -27,6 +27,7 @@ from toolbox.ponder import ponder
 from toolbox.propose_relationship import propose_relationship
 from toolbox.search_limited_info import SearchLimitedInfoWrapper
 from toolbox.form_graph_edge import FormGraphEdgeWrapper
+from agent.compaction import DistillWorker
 
 
 METRICS = None #this global is instantiated during app startup, a reference is sent to the agent runtime
@@ -128,6 +129,9 @@ async def run_agent_endpoint(config: AgentRequest):
         tools=tools,
         full_thread_history = iteration_list,
     )
+    worker: DistillWorker = config.internal_flags.pop("distill_worker", None)
+    if worker:
+        worker.shutdown()
     return result
 
 
@@ -153,6 +157,9 @@ async def run_agent_endpoint_with_limiter(extended_config: AgentRequestExtended)
         tools=tools,
         full_thread_history = iteration_list,
     )
+    worker: DistillWorker = config.internal_flags.pop("distill_worker", None)
+    if worker:
+        worker.shutdown()
     return result
 
 
