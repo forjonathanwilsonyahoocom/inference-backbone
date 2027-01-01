@@ -60,7 +60,7 @@ def deduped_distillation(config: AgentRequest,
         
     deduplicated: List[Iteration] = []
     skip_duplicated_result = set()
-    last_upto = compact.upto
+    last_upto = compact.enqueued_upto
     for iteration in reversed(history):
         #only send to distill what has not yet been compacted
         if iteration.iteration < last_upto:
@@ -105,6 +105,11 @@ def deduped_distillation(config: AgentRequest,
     if all_the_way_to_end and len(send_to_distill) > 0:
         compact = get_distillation(config, metrics, compact, history[-1].iteration, send_to_distill)
         
+    if all_the_way_to_end:
+        worker: DistillWorker = config.internal_flags.pop("distill_worker", None)
+        if worker:
+            compact = worker.drain()
+            
     summary =  make_summary_message(compact, not all_the_way_to_end)
         
     return compact, summary

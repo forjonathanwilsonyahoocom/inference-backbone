@@ -1,4 +1,8 @@
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Tuple, Optional
+import copy
+import queue
+import threading
+from dataclasses import dataclass
 from observability.metrics import MetricsWrapper
 from agent.models import Compaction
 from contracts.inference_contracts.worker_agent_request import AgentRequest
@@ -84,11 +88,11 @@ def distillation_assembly(msgs: List[BaseMessage]) -> str:
             lines.append(f"result: {clip(m.content)}")
     return "\n".join(lines)
 
-def get_distillation(config: AgentRequest,
-                     metrics: MetricsWrapper, 
-                     compact: Compaction,
-                     upto: int,
-                     distill_these: List[Any]) -> Compaction:
+def get_distillation_function(config: AgentRequest,
+                              metrics: MetricsWrapper, 
+                              compact: Compaction,
+                              upto: int,
+                              distill_these: List[BaseMessage]) -> Compaction:
     # The distillation ChatOllama instance is owned and created here, inside the
     # worker agent runtime, rather than by the HTTP endpoints. This keeps LLM
     # lifecycle close to where it is used and lets us rebuild it on failure.
@@ -108,7 +112,7 @@ def get_distillation(config: AgentRequest,
     retry_notes: list[BaseMessage] = []
     
     agent_state_facts = None
-    for attempt_number in range(3):
+    for attempt_number in range(5):
         try:
             agent_state_facts = distillation_llm.invoke(distillation_messages + retry_notes)
             if not isinstance(agent_state_facts, AgentState):
@@ -128,12 +132,6 @@ def get_distillation(config: AgentRequest,
             retry_notes.append(HumanMessage(f"Last response failed validation: {exc}. Please try again."))
             agent_state_facts = None
             distillation_llm = create_distill_llm(config, temp_adjust=(attempt_number*0.05)) #we probably should make this temp_adjust configurable
-            #the effect here, since the llm is initialized back in main.py
-            #is to cycle down on future failure
-            #the first iteration to experience failure, will up the temp, 
-            #if it fails again on a future iteration while temp is elevated
-            #that NEXT first failure will reset to configured temp
-
 
     if agent_state_facts is not None:
 
@@ -169,4 +167,101 @@ def get_distillation(config: AgentRequest,
         print(f"Distilled fallback to {compact.fallback}")
     
     return compact 
+
+
+# ----------------------------------------------------------------------
+# Dataclass for a single distillation job
+# ----------------------------------------------------------------------
+@dataclass
+class DistillJob:
+    upto: int
+    distill_these: List[BaseMessage]
+
+# ----------------------------------------------------------------------
+# DistillWorker – one per AgentRequest
+# ----------------------------------------------------------------------
+class DistillWorker:
+    def __init__(self, config: AgentRequest, metrics: MetricsWrapper, compact: Compaction):
+        self.config = config
+        self.metrics = metrics
+        self.shutdown_requested = False
+
+        # Thread‑safe queues
+        self.to_distill: queue.Queue[DistillJob] = queue.Queue()
+        # Thread‑safe queues
+        self.compact: Compaction = compact
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def enqueue(self, upto: int, distill_these: List[BaseMessage]):
+
+        job = DistillJob(
+            upto=upto,
+            distill_these=distill_these
+        )
+
+        self.to_distill.put(job)
+        self.compact.enqueued_upto = upto
         
+    def get_latest_compact() -> Compaction:
+        return copy.deepcopy(this.compact)
+
+    def drain(self) -> Compaction:
+        """
+        Block until all queued jobs (including the currently running one) finish.
+        """
+        self.shutdown_requested = True
+        # Wait for the thread to finish
+        self.thread.join()
+
+        # Return jobs in submission order
+        return self.compact
+
+    # ------------------------------------------------------------------
+    # Internal worker loop
+    # ------------------------------------------------------------------
+    def _run(self):
+        while not self.shutdown_requested or not self.to_distill.empty():
+            try:
+                job: DistillJob = self.to_distill.get(timeout=0.1)
+            except queue.Empty:
+                continue
+
+            try:
+                comp = get_distillation_function(
+                    self.config,
+                    self.metrics,
+                    copy.deepcopy(this.compact),
+                    job.upto,
+                    job.distill_these,
+                )
+                self.completed_upto = max(self.completed_upto, job.upto)
+                self.compact = com
+            finally:
+                self.to_distill.task_done()
+
+# ----------------------------------------------------------------------
+# Public sync entry point – unchanged signature
+# ----------------------------------------------------------------------
+def get_distillation(
+    config: AgentRequest,
+    metrics: MetricsWrapper,
+    compact: Compaction,
+    upto: int,
+    distill_these: List[BaseMessage],
+) -> Compaction:
+    if config.async_distillation:
+        
+        # 1️⃣  Create (or reuse) the per‑request worker correctly
+        worker: DistillWorker = config.internal_flags.get("distill_worker")
+        if worker is None:
+            worker = DistillWorker(config, metrics, compact)
+            config.internal_flags["distill_worker"] = worker
+        worker.enqueue(upto, distill_these)
+
+        return worker.get_latest_compact()
+
+    else:
+        return get_distillation_function(
+            config, metrics, compact, upto, distill_these
+        ) 
