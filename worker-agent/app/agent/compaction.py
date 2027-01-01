@@ -181,67 +181,111 @@ class DistillJob:
 # DistillWorker – one per AgentRequest
 # ----------------------------------------------------------------------
 class DistillWorker:
-    def __init__(self, config: AgentRequest, metrics: MetricsWrapper, compact: Compaction):
-        self.config = config
-        self.metrics = metrics
-        self.shutdown_requested = False
+    """
+    A per‑AgentRequest background worker that consumes a queue of
+    (upto, distill_these) jobs, runs them through
+    ``get_distillation_function`` and updates the shared Compaction
+    instance.  The worker is started automatically on construction.
+    """
+    def __init__(
+        self,
+        config: AgentRequest,
+        metrics: MetricsWrapper,
+        compact: Compaction,
+    ) -> None:
+        self.config: AgentRequest = config
+        self.metrics: MetricsWrapper = metrics
 
-        # Thread‑safe queues
-        self.to_distill: queue.Queue[DistillJob] = queue.Queue()
-        # Thread‑safe queues
-        self.compact: Compaction = compact
-        self.thread = threading.Thread(target=self._run, daemon=True)
-        self.thread.start()
+        # Shared compaction reference – protected by self._lock
+        self._compact: Compaction = compact
+        self._lock = threading.RLock()
 
-    def enqueue(self, upto: int, distill_these: List[BaseMessage]):
+        # Thread‑safe queues for inbound jobs and outbound results
+        self.incoming = queue.Queue[DistillJob]()
 
-        job = DistillJob(
-            upto=upto,
-            distill_these=distill_these
-        )
+        self._shutdown = False
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
 
-        self.to_distill.put(job)
-        self.compact.enqueued_upto = upto
-        
-    def get_latest_compact() -> Compaction:
-        return copy.deepcopy(this.compact)
+        # Expose the worker instance to the caller via internal flags
+        self.config.internal_flags["distill_worker"] = self
 
-    def drain(self) -> Compaction:
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+    def enqueue(self, upto: int, distill_these: List[BaseMessage]) -> None:
         """
-        Block until all queued jobs (including the currently running one) finish.
+        Submit a new job to the worker.  The job will be processed
+        asynchronously.  The `upto` value is written to
+        ``self._compact.enqueued_upto`` so that callers can see the
+        highest queued iteration.
         """
-        self.shutdown_requested = True
-        # Wait for the thread to finish
-        self.thread.join()
+        job = DistillJob(upto=upto, distill_these=distill_these)
+        self.incoming.put(job)
 
-        # Return jobs in submission order
-        return self.compact
+        with self._lock:
+            # keep the queued value in sync with the latest job
+            self._compact.enqueued_upto = upto
+
+    def get_latest_compact(self) -> Compaction:
+        """
+        Return a *copy* of the current Compaction so callers cannot
+        mutate the shared instance.
+        """
+        with self._lock:
+            return copy.deepcopy(self._compact)
+
+    def shutdown(self) -> Compaction:
+        """
+        Gracefully stop the worker after all queued jobs are processed
+        and return the final Compaction.
+        """
+        self._shutdown = True
+        self._thread.join()
+        with self._lock:
+            return copy.deepcopy(self._compact)
 
     # ------------------------------------------------------------------
     # Internal worker loop
     # ------------------------------------------------------------------
-    def _run(self):
-        while not self.shutdown_requested or not self.to_distill.empty():
+    def _run(self) -> None:
+        """
+        Continuously consume jobs from the queue until shutdown is
+        requested.  Each job is processed by ``get_distillation_function``
+        and the shared Compaction is updated atomically.
+        """
+        while not self._shutdown or not self.incoming.empty():
             try:
-                job: DistillJob = self.to_distill.get(timeout=0.1)
+                job: DistillJob = self.incoming.get(timeout=0.1)
             except queue.Empty:
                 continue
 
             try:
-                comp = get_distillation_function(
+                # Run the distillation on a *copy* of the compaction so
+                # that any exceptions do not corrupt the live state.
+                comp_copy = copy.deepcopy(self._compact)
+                updated = get_distillation_function(
                     self.config,
                     self.metrics,
-                    copy.deepcopy(this.compact),
+                    comp_copy,
                     job.upto,
                     job.distill_these,
                 )
-                self.completed_upto = max(self.completed_upto, job.upto)
-                self.compact = com
+                with self._lock:
+                    # Merge the updated compaction back into the live one.
+                    # We keep the same object reference so that any
+                    # external references remain valid.
+                    self._compact.upto = updated.upto
+                    self._compact.fallback = updated.fallback
+                    self._compact.states.extend(updated.states)
+                    self._compact.summary_deltas.extend(updated.summary_deltas)
+                    self._compact.aggregation = updated.aggregation
+                    self._compact.aggregation_worker_projection = updated.aggregation_worker_projection
             finally:
-                self.to_distill.task_done()
+                self.incoming.task_done()
 
 # ----------------------------------------------------------------------
-# Public sync entry point – unchanged signature
+# Existing public sync entry point – unchanged
 # ----------------------------------------------------------------------
 def get_distillation(
     config: AgentRequest,
@@ -250,13 +294,16 @@ def get_distillation(
     upto: int,
     distill_these: List[BaseMessage],
 ) -> Compaction:
+    """
+    Existing synchronous path.  If ``config.async_distillation`` is true,
+    the work will be handed off to the background ``DistillWorker`` that
+    lives in ``config.internal_flags["distill_worker"]``.
+    """
     if config.async_distillation:
-        
-        # 1️⃣  Create (or reuse) the per‑request worker correctly
+        # Create (or reuse) the per‑request worker correctly
         worker: DistillWorker = config.internal_flags.get("distill_worker")
         if worker is None:
             worker = DistillWorker(config, metrics, compact)
-            config.internal_flags["distill_worker"] = worker
         worker.enqueue(upto, distill_these)
 
         return worker.get_latest_compact()
@@ -264,4 +311,4 @@ def get_distillation(
     else:
         return get_distillation_function(
             config, metrics, compact, upto, distill_these
-        ) 
+        )
