@@ -25,6 +25,7 @@ class AgentRequest(BaseModel):
     worker_temp: Optional[float] = 0.8
     worker_num_ctx: Optional[int] = 40_960
     worker_num_predict:  Optional[int] = 10_000
+    async_distillation: Optional[bool] = False
     distillation_model: Optional[str] = "llama3.2:3b"
     distillation_base_url: Optional[str] = None #setting up for the upcoming hardware, will default to base_url
     distillation_temp: Optional[float] = 0.8

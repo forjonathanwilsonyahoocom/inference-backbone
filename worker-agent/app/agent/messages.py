@@ -80,7 +80,7 @@ def deduped_distillation(config: AgentRequest,
         
     for iteration in reversed(deduplicated):
         if token_quota < 0:
-            compact = get_distillation(config, metrics, compact, iteration.iteration, send_to_distill)
+            compact = get_distillation(config, metrics, compact, iteration.iteration, send_to_distill, not all_the_way_to_end)
             send_to_distill = []
             token_quota = config.distill_at
         
@@ -103,7 +103,7 @@ def deduped_distillation(config: AgentRequest,
 
     
     if all_the_way_to_end and len(send_to_distill) > 0:
-        compact = get_distillation(config, metrics, compact, history[-1].iteration, send_to_distill)
+        compact = get_distillation(config, metrics, compact, history[-1].iteration, send_to_distill, not all_the_way_to_end)
         
     summary =  make_summary_message(compact, not all_the_way_to_end)
         

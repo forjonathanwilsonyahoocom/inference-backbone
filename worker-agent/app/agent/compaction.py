@@ -1,4 +1,7 @@
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Tuple
+
+import asyncio
+import threading
 from observability.metrics import MetricsWrapper
 from agent.models import Compaction
 from contracts.inference_contracts.worker_agent_request import AgentRequest
@@ -11,6 +14,7 @@ from agent.apply_delta import apply_delta_to_aggregate
 from agent.extend_agent_state import extend_state
 from agent.state_projection.projection_dispatcher import project_for_worker
 from langchain_ollama import ChatOllama
+from pydantic import BaseModel
 import json
 
 from langchain_core.messages import (
@@ -84,11 +88,11 @@ def distillation_assembly(msgs: List[BaseMessage]) -> str:
             lines.append(f"result: {clip(m.content)}")
     return "\n".join(lines)
 
-def get_distillation(config: AgentRequest,
-                     metrics: MetricsWrapper, 
-                     compact: Compaction,
-                     upto: int,
-                     distill_these: List[Any]) -> Compaction:
+def get_distillation_function(config: AgentRequest,
+                              metrics: MetricsWrapper, 
+                              compact: Compaction,
+                              upto: int,
+                              distill_these: List[Any]) -> Compaction:
     # The distillation ChatOllama instance is owned and created here, inside the
     # worker agent runtime, rather than by the HTTP endpoints. This keeps LLM
     # lifecycle close to where it is used and lets us rebuild it on failure.
@@ -169,4 +173,152 @@ def get_distillation(config: AgentRequest,
         print(f"Distilled fallback to {compact.fallback}")
     
     return compact 
-        
+
+
+# ----------------------------------------------------------------------
+# Async queue helpers (created once per config)
+# ----------------------------------------------------------------------
+def setup_distill_queues(config: AgentRequest) -> AgentRequest:
+    """Populate the internal flag structure with two asyncio queues."""
+    flags = config.internal_flags.setdefault("distill_queues", {})
+    if "to_distill" not in flags:
+        flags["to_distill"] = asyncio.Queue()
+    if "distilled" not in flags:
+        flags["distilled"] = asyncio.Queue()
+    return config
+
+
+class DistillationRequestPayload(BaseModel):
+    config: AgentRequest
+    metrics: MetricsWrapper
+    compact: Compaction
+    upto: int
+    distill_these: List[Any]
+
+# ----------------------------------------------------------------------
+# Helper to copy only the fields needed for a new Compaction
+# ----------------------------------------------------------------------
+def copy_compaction(source: Compaction) -> Compaction:
+    """
+    Return a *new* Compaction that contains only the fields that
+    are required by the background distillation worker.
+    """
+    return Compaction(
+        compacted_iterations=source.compacted_iterations,
+        aggregation=source.aggregation,
+        aggregation_worker_projection=source.aggregation_worker_projection,
+        fallback=source.fallback,
+        states=source.states.copy(),
+        summary_deltas=source.summary_deltas.copy(),
+        upto=source.upto,
+        # Add any other fields that are needed by the worker
+    )
+
+
+# ----------------------------------------------------------------------
+# Shared background thread that runs an asyncio loop
+# ----------------------------------------------------------------------
+class AsyncDistillThread:
+    """
+    A singleton thread that owns an asyncio event loop.
+    Requests are pushed onto `to_distill` and results are put onto `distilled`.
+    """
+    _instance = None
+
+    def __new__(cls, config: AgentRequest, metrics: MetricsWrapper):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._init(config, metrics)
+        return cls._instance
+
+    def _init(self, config: AgentRequest, metrics: MetricsWrapper):
+        self.loop = asyncio.new_event_loop()
+        self.to_distill: asyncio.Queue = config.internal_flags["distill_queues"]["to_distill"]
+        self.distilled: asyncio.Queue = config.internal_flags["distill_queues"]["distilled"]
+        self.thread = threading.Thread(target=self._run_loop, daemon=True)
+        self.thread.start()
+
+    def _run_loop(self):
+        asyncio.set_event_loop(self.loop)
+        self.loop.create_task(self._worker())
+        self.loop.run_forever()
+
+    async def _worker(self):
+        while True:
+            payload: DistillationRequestPayload = await self.to_distill.get()
+            try:
+                comp = await asyncio.to_thread(
+                    get_distillation_function,
+                    payload.config,
+                    payload.metrics,
+                    payload.compact,
+                    payload.upto,
+                    payload.distill_these,
+                )
+                await self.distilled.put(comp)
+            finally:
+                self.to_distill.task_done()
+
+    # Helper for the sync caller
+    def get_latest_compaction(self, timeout: float = 0.01) -> Tuple[bool, Compaction | None]:
+        """
+        Block until a result is ready or the timeout elapses.
+        Returns (found, comp).  Older results are discarded.
+        """
+        try:
+            # Drain the queue – we only care about the newest result
+            while not self.distilled.empty():
+                self.distilled.get_nowait()
+            comp: Compaction = self.distilled.get_nowait()
+            return True, comp
+        except asyncio.QueueEmpty:
+            return False, None
+
+
+# ----------------------------------------------------------------------
+# Public sync entry point
+# ----------------------------------------------------------------------
+def get_distillation(
+    config: AgentRequest,
+    metrics: MetricsWrapper,
+    compact: Compaction,
+    upto: int,
+    distill_these: List[Any],
+    handle_async: bool,
+) -> Compaction:
+    if handle_async:
+        # 1️⃣  Make sure queues exist
+        config = setup_distill_queues(config)
+
+        # 2️⃣  Spin up (or reuse) the background async worker
+        distill_thread = AsyncDistillThread(config, metrics)
+
+        # 3️⃣  Enqueue the request
+        payload = DistillationRequestPayload(
+            config=config,
+            metrics=metrics,
+            compact=copy_compaction(compact),
+            upto=upto,
+            distill_these=distill_these,
+        )
+        distill_thread.to_distill.put_nowait(payload)
+
+        # 4️⃣  Wait up to 10 ms for a result
+        found, latest = distill_thread.get_latest_compaction(timeout=0.01)
+        if found and latest:
+            # Merge the latest state back into the caller's `compact`
+            compact.upto = latest.upto
+            compact.states = latest.states
+            compact.aggregation = latest.aggregation
+            compact.aggregation_worker_projection = latest.aggregation_worker_projection
+            compact.fallback = latest.fallback
+            compact.summary_deltas = latest.summary_deltas
+            return compact
+
+        # No result ready – return the original compact unchanged
+        return compact
+
+    else:
+        return get_distillation_function(
+            config, metrics, compact, upto, distill_these
+        )
