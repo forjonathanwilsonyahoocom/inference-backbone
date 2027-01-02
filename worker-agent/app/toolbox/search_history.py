@@ -82,6 +82,8 @@ def search_history_function(about: str, query: str, limit: int, execution_id: st
         
         for hit in resp.json():
             compressed_hit = {"instance_number": hit["properties"]["instance_number"],
+                              "chunk_index": hit["properties"]["chunk_index"],
+                              "chunk_count": hit["properties"]["chunk_count"],
                               "content": hit["properties"]["content"],
                               "distance": hit["distance"],
                              }
