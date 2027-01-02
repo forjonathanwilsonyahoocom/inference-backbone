@@ -239,7 +239,7 @@ class DistillWorker:
         with self._lock:
             return copy.deepcopy(self._compact)
 
-    def shutdown(self) -> Compaction:
+    def drain(self) -> Compaction:
         """
         Gracefully stop the worker after all queued jobs are processed
         and return the final Compaction.
