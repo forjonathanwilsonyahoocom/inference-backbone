@@ -1,4 +1,8 @@
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Tuple, Optional
+import copy
+import queue
+import threading
+from dataclasses import dataclass
 from observability.metrics import MetricsWrapper
 from agent.models import Compaction
 from contracts.inference_contracts.worker_agent_request import AgentRequest
@@ -84,11 +88,11 @@ def distillation_assembly(msgs: List[BaseMessage]) -> str:
             lines.append(f"result: {clip(m.content)}")
     return "\n".join(lines)
 
-def get_distillation(config: AgentRequest,
-                     metrics: MetricsWrapper, 
-                     compact: Compaction,
-                     upto: int,
-                     distill_these: List[Any]) -> Compaction:
+def get_distillation_function(config: AgentRequest,
+                              metrics: MetricsWrapper, 
+                              compact: Compaction,
+                              upto: int,
+                              distill_these: List[BaseMessage]) -> Compaction:
     # The distillation ChatOllama instance is owned and created here, inside the
     # worker agent runtime, rather than by the HTTP endpoints. This keeps LLM
     # lifecycle close to where it is used and lets us rebuild it on failure.
@@ -108,7 +112,7 @@ def get_distillation(config: AgentRequest,
     retry_notes: list[BaseMessage] = []
     
     agent_state_facts = None
-    for attempt_number in range(3):
+    for attempt_number in range(5):
         try:
             agent_state_facts = distillation_llm.invoke(distillation_messages + retry_notes)
             if not isinstance(agent_state_facts, AgentState):
@@ -128,12 +132,6 @@ def get_distillation(config: AgentRequest,
             retry_notes.append(HumanMessage(f"Last response failed validation: {exc}. Please try again."))
             agent_state_facts = None
             distillation_llm = create_distill_llm(config, temp_adjust=(attempt_number*0.05)) #we probably should make this temp_adjust configurable
-            #the effect here, since the llm is initialized back in main.py
-            #is to cycle down on future failure
-            #the first iteration to experience failure, will up the temp, 
-            #if it fails again on a future iteration while temp is elevated
-            #that NEXT first failure will reset to configured temp
-
 
     if agent_state_facts is not None:
 
@@ -169,4 +167,163 @@ def get_distillation(config: AgentRequest,
         print(f"Distilled fallback to {compact.fallback}")
     
     return compact 
-        
+
+
+# ----------------------------------------------------------------------
+# Dataclass for a single distillation job
+# ----------------------------------------------------------------------
+@dataclass
+class DistillJob:
+    upto: int
+    token_estimate: int
+    distill_these: List[BaseMessage]
+
+# ----------------------------------------------------------------------
+# DistillWorker – one per AgentRequest
+# ----------------------------------------------------------------------
+class DistillWorker:
+    """
+    A per‑AgentRequest background worker that consumes a queue of
+    (upto, distill_these) jobs, runs them through
+    ``get_distillation_function`` and updates the shared Compaction
+    instance.  The worker is started automatically on construction.
+    """
+    def __init__(
+        self,
+        config: AgentRequest,
+        metrics: MetricsWrapper,
+        compact: Compaction,
+    ) -> None:
+        self.config: AgentRequest = config
+        self.metrics: MetricsWrapper = metrics
+        self.enqueued: int = 0
+        self.enqueued_token_estimate: int = 0
+        self.queue_gauge = metrics.get_gauge_func("enqueued_basemessage_for_distill", "number of messages waiting for distill")
+        self.queue_token_gauge = metrics.get_gauge_func("enqueued_estimated_tokens", "number of tokens waiting for distill")
+
+        # Shared compaction reference – protected by self._lock
+        self._compact: Compaction = compact
+        self._lock = threading.RLock()
+
+        # Thread‑safe queues for inbound jobs and outbound results
+        self.incoming = queue.Queue[DistillJob]()
+
+        self._shutdown = False
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+        # Expose the worker instance to the caller via internal flags
+        self.config.internal_flags["distill_worker"] = self
+
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+    def enqueue(self, upto: int, distill_these: List[BaseMessage], token_estimate: int) -> None:
+        """
+        Submit a new job to the worker.  The job will be processed
+        asynchronously.  The `upto` value is written to
+        ``self._compact.enqueued_upto`` so that callers can see the
+        highest queued iteration.
+        """
+        job = DistillJob(upto=upto, token_estimate=token_estimate, distill_these=distill_these)
+        self.incoming.put(job)
+
+        with self._lock:
+            # keep the queued value in sync with the latest job
+            self._compact.enqueued_upto = upto
+            self.enqueued += len(distill_these)
+            self.enqueued_token_estimate += token_estimate
+            self.metrics.emit(self.queue_gauge(self.enqueued))
+            self.metrics.emit(self.queue_token_gauge(self.enqueued_token_estimate))
+
+    def get_latest_compact(self) -> Compaction:
+        """
+        Return a *copy* of the current Compaction so callers cannot
+        mutate the shared instance.
+        """
+        with self._lock:
+            return copy.deepcopy(self._compact)
+
+    def drain(self) -> Compaction:
+        """
+        Gracefully stop the worker after all queued jobs are processed
+        and return the final Compaction.
+        """
+        self._shutdown = True
+        self._thread.join()
+        with self._lock:
+            return copy.deepcopy(self._compact)
+
+    # ------------------------------------------------------------------
+    # Internal worker loop
+    # ------------------------------------------------------------------
+    def _run(self) -> None:
+        """
+        Continuously consume jobs from the queue until shutdown is
+        requested.  Each job is processed by ``get_distillation_function``
+        and the shared Compaction is updated atomically.
+        """
+        while not self._shutdown or not self.incoming.empty():
+            try:
+                job: DistillJob = self.incoming.get(timeout=0.1)
+            except queue.Empty:
+                continue
+
+            try:
+                # Run the distillation on a *copy* of the compaction so
+                # that any exceptions do not corrupt the live state.
+                comp_copy = copy.deepcopy(self._compact)
+                updated = get_distillation_function(
+                    self.config,
+                    self.metrics,
+                    comp_copy,
+                    job.upto,
+                    job.distill_these,
+                )
+                with self._lock:
+                    self.enqueued -= len(job.distill_these)
+                    self.metrics.emit(self.queue_gauge(self.enqueued))
+                    self.enqueued_token_estimate -= job.token_estimate
+                    self.metrics.emit(self.queue_token_gauge(self.enqueued_token_estimate))
+                    # Merge the updated compaction back into the live one.
+                    # We keep the same object reference so that any
+                    # external references remain valid.
+                    self._compact.upto = updated.upto
+                    self._compact.fallback = updated.fallback
+                    self._compact.states.extend(updated.states)
+                    self._compact.summary_deltas.extend(updated.summary_deltas)
+                    self._compact.aggregation = updated.aggregation
+                    self._compact.aggregation_worker_projection = updated.aggregation_worker_projection
+            finally:
+                self.incoming.task_done()
+
+# ----------------------------------------------------------------------
+# Existing public sync entry point – unchanged
+# ----------------------------------------------------------------------
+def get_distillation(
+    config: AgentRequest,
+    metrics: MetricsWrapper,
+    compact: Compaction,
+    upto: int,
+    distill_these: List[BaseMessage],
+    token_estimate: int,
+) -> Compaction:
+    """
+    Existing synchronous path.  If ``config.async_distillation`` is true,
+    the work will be handed off to the background ``DistillWorker`` that
+    lives in ``config.internal_flags["distill_worker"]``.
+    """
+    if config.async_distillation:
+        # Create (or reuse) the per‑request worker correctly
+        worker: DistillWorker = config.internal_flags.get("distill_worker")
+        if worker is None:
+            worker = DistillWorker(config, metrics, compact)
+        worker.enqueue(upto, distill_these, token_estimate)
+
+        return worker.get_latest_compact()
+
+    else:
+        compact.enqueued_upto = upto
+        return get_distillation_function(
+            config, metrics, compact, upto, distill_these
+        )

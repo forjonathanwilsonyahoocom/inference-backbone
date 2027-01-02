@@ -4,6 +4,7 @@ Metrics abstraction currently making Prometheus scraped endpoint data
 from prometheus_client import Counter, Gauge
 import time
 from typing import Dict, List
+from pydantic_core import core_schema
 
 example_message = {"type": "counter",
                    "name": "example1",
@@ -151,3 +152,10 @@ class MetricsWrapper:
 
         return {"location" : location, "exception": reported_exception}
 
+
+    @classmethod
+    def __get_pydantic_core_schema__(cls, source_type, handler):
+        return core_schema.no_info_after_validator_function(
+            cls,
+            core_schema.str_schema()
+        )

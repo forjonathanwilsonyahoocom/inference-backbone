@@ -286,19 +286,23 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "distillation"
+              "options": "distillation_start"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "super-light-orange",
+                  "fixedColor": "semi-dark-orange",
                   "mode": "fixed"
                 }
               },
               {
                 "id": "custom.drawStyle",
                 "value": "line"
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
               }
             ]
           },
@@ -315,6 +319,138 @@
               {
                 "id": "custom.lineWidth",
                 "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "queued"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#a6a4a3",
+                  "mode": "shades"
+                }
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "queued_tokens"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "dark-orange",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "unqueued_tokens"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unqueued_tokens"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "dark-yellow",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "queued_tokens_raw"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "distillation"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "distillation_start"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 81
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "super-light-yellow",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
               }
             ]
           }
@@ -346,7 +482,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "{__name__=~\"worker_agent.*play\"}",
+          "expr": "{__name__=\"worker_agent_tokens_in_play\"}",
           "instant": false,
           "legendFormat": "{{__name__}}",
           "range": true,
@@ -358,7 +494,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "{__name__=~\"worker_agent.estimated_message_tokens_by_layer\"}",
+          "expr": "{__name__=\"worker_agent_estimated_message_tokens_by_layer\"}",
           "hide": false,
           "instant": false,
           "legendFormat": "m_{{layer}}",
@@ -371,7 +507,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "{__name__=~\"worker_agent.estimated_result_tokens_by_layer\"}",
+          "expr": "{__name__=\"worker_agent_estimated_result_tokens_by_layer\"}",
           "hide": false,
           "instant": false,
           "legendFormat": "r_{{layer}}",
@@ -384,12 +520,78 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "{__name__=~\"worker_agent.estimated_message_and_summary\"}",
+          "expr": "sum({__name__=\"worker_agent_estimated_message_and_summary\"})",
           "hide": false,
           "instant": false,
           "legendFormat": "distillation",
           "range": true,
           "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "sum({__name__=\"worker_agent_enqueued_basemessage_for_distill\"})",
+          "format": "time_series",
+          "hide": false,
+          "instant": false,
+          "interval": "",
+          "legendFormat": "queued",
+          "range": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum({__name__=\"worker_agent_enqueued_estimated_tokens\"})",
+          "hide": false,
+          "instant": false,
+          "legendFormat": "queued_tokens_raw",
+          "range": true,
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum({__name__=\"worker_agent_estimated_unenqueued_tokens\"})",
+          "hide": false,
+          "instant": false,
+          "legendFormat": "unqueued_tokens",
+          "range": true,
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "name": "Expression",
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "expression": "$G + $F",
+          "hide": false,
+          "refId": "queued_tokens",
+          "type": "math"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum({__name__=\"worker_agent_estimated_message_and_summary_start\"})",
+          "hide": false,
+          "instant": false,
+          "legendFormat": "distillation_start",
+          "range": true,
+          "refId": "H"
         }
       ],
       "title": "Worker Tokens in play",
@@ -1094,13 +1296,13 @@
     "list": []
   },
   "time": {
-    "from": "now-30m",
+    "from": "now-5m",
     "to": "now"
   },
   "timepicker": {},
   "timezone": "browser",
   "title": "Agent Metrics",
   "uid": "cfz92g6mds2dcf",
-  "version": 1,
+  "version": 2,
   "weekStart": ""
 }

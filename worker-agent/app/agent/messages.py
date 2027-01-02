@@ -55,12 +55,15 @@ def deduped_distillation(config: AgentRequest,
         print(f"final distillation, all_the_way_to_end = {all_the_way_to_end} ")
     seen_fingerprints = set()
     send_to_distill = []
-        
+    tokens_observed = 0
+
+    summary_gauge = metrics.get_gauge_func("estimated_unenqueued_tokens", "tokens not yet sent to compaction")
+
     token_quota = config.distill_at
         
     deduplicated: List[Iteration] = []
     skip_duplicated_result = set()
-    last_upto = compact.upto
+    last_upto = compact.enqueued_upto
     for iteration in reversed(history):
         #only send to distill what has not yet been compacted
         if iteration.iteration < last_upto:
@@ -80,11 +83,14 @@ def deduped_distillation(config: AgentRequest,
         
     for iteration in reversed(deduplicated):
         if token_quota < 0:
-            compact = get_distillation(config, metrics, compact, iteration.iteration, send_to_distill)
+            compact = get_distillation(config, metrics, compact, iteration.iteration, send_to_distill, tokens_observed)
+            tokens_observed = 0
             send_to_distill = []
             token_quota = config.distill_at
         
-        token_quota -= iter_tokens(iteration, "model_response")
+        these_tokens = iter_tokens(iteration, "model_response")
+        token_quota -= these_tokens
+        tokens_observed += these_tokens
                     
         send_to_distill.append(iteration.model_response) 
     
@@ -93,7 +99,10 @@ def deduped_distillation(config: AgentRequest,
                 tool_content = f"{wrapper.tool_call_result}"
                 if wrapper.tool_call_result_utility is not None or wrapper.tool_call_result_chunk_query is not None:
                     tool_content = f"result_assessed: utility={getattr(wrapper, 'tool_call_result_utility', 'not assessed')}, better_focus={wrapper.tool_call_result_chunk_query}\n{tool_content}"
-                token_quota -= tool_tokens(wrapper, "tool_call_result")
+                these_tokens = tool_tokens(wrapper, "tool_call_result")
+                token_quota -= these_tokens
+                tokens_observed += these_tokens
+
                 send_to_distill.append(
                     ToolMessage(
                         content=tool_content,
@@ -103,8 +112,18 @@ def deduped_distillation(config: AgentRequest,
 
     
     if all_the_way_to_end and len(send_to_distill) > 0:
-        compact = get_distillation(config, metrics, compact, history[-1].iteration, send_to_distill)
+        compact = get_distillation(config, metrics, compact, history[-1].iteration, send_to_distill, tokens_observed)
+        tokens_observed = 0
+    
         
+    if all_the_way_to_end:
+        worker: DistillWorker = config.internal_flags.pop("distill_worker", None)
+        if worker:
+            compact = worker.drain()
+
+
+    metrics.emit(summary_gauge(tokens_observed))    
+
     summary =  make_summary_message(compact, not all_the_way_to_end)
         
     return compact, summary
@@ -126,6 +145,7 @@ def derive_message_list(config: AgentRequest,
     layer_metric_labeler_result = metrics.get_gauge_labeler_func("estimated_result_tokens_by_layer", "compressed result layers")
     
     summary_gauge = metrics.get_gauge_func("estimated_message_and_summary", "tokens in current working context")
+    summary_gauge_start = metrics.get_gauge_func("estimated_message_and_summary_start", "tokens in current working context before summary message")
     seen_fingerprints = set()
     send_to_llm = []
     
@@ -143,6 +163,7 @@ def derive_message_list(config: AgentRequest,
     for iteration in reversed(history):
     
         if (not have_inserted_summary) and (iteration.iteration < compact.upto) and summary:
+            metrics.emit(summary_gauge_start(live_total))    
             live_total = live_total + estimate_tokens(summary)
             metrics.emit(summary_gauge(live_total))    
             send_to_llm.append(AIMessage(content=summary))
@@ -224,8 +245,8 @@ tool result follows:\n"""
 
     #if we still have not inserted the summary and we have one, put it on the end
     if (not have_inserted_summary) and summary:
-        live_total = live_total + estimate_tokens(summary)
-        metrics.emit(summary_gauge(live_total))    
+        metrics.emit(summary_gauge_start(0))    
+        metrics.emit(summary_gauge(estimate_tokens(summary)))    
         send_to_llm.append(AIMessage(content=summary))
         have_inserted_summary = True
 
