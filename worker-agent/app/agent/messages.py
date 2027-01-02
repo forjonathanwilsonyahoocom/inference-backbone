@@ -112,7 +112,7 @@ def deduped_distillation(config: AgentRequest,
 
     
     if all_the_way_to_end and len(send_to_distill) > 0:
-        compact = get_distillation(config, metrics, compact, history[-1].iteration, send_to_distil, tokens_observed)
+        compact = get_distillation(config, metrics, compact, history[-1].iteration, send_to_distill, tokens_observed)
         tokens_observed = 0
     
         
