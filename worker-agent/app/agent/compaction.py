@@ -315,6 +315,7 @@ def get_distillation(
         return worker.get_latest_compact()
 
     else:
+        compact.enqueued_upto = upto
         return get_distillation_function(
             config, metrics, compact, upto, distill_these
         )
