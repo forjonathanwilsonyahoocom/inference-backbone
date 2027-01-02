@@ -195,6 +195,8 @@ class DistillWorker:
     ) -> None:
         self.config: AgentRequest = config
         self.metrics: MetricsWrapper = metrics
+        self.enqueued: int = 0
+        self.queue_gauge = metrics.get_gauge_func("enqueued_basemessage_for_distill", "number of messages waiting for distill")
 
         # Shared compaction reference – protected by self._lock
         self._compact: Compaction = compact
@@ -226,6 +228,8 @@ class DistillWorker:
         with self._lock:
             # keep the queued value in sync with the latest job
             self._compact.enqueued_upto = upto
+            self.enqueued = self.enqueued + len(distill_these)
+            self.metrics.emit(self.queue_gauge(self.enqueued))
 
     def get_latest_compact(self) -> Compaction:
         """
@@ -272,6 +276,8 @@ class DistillWorker:
                     job.distill_these,
                 )
                 with self._lock:
+                    self.enqueued = self.enqueued - len(job.distill_these)
+                    self.metrics.emit(self.queue_gauge(self.enqueued))
                     # Merge the updated compaction back into the live one.
                     # We keep the same object reference so that any
                     # external references remain valid.
