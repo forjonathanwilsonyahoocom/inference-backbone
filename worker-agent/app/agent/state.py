@@ -41,7 +41,7 @@ def get_delta(config: AgentRequest, metrics: MetricsWrapper, info: InfoNode, com
     # We need to ensure project_for_delta is imported/accessible here.
     # Assuming necessary imports from agent.state_projection are available in state.py
     
-    latest_projection = project_for_delta(compact.states[-1])
+    latest_projection = project_for_delta(compact.last_state)
     if not latest_projection:
         return None
         

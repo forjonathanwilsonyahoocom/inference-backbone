@@ -80,10 +80,9 @@ def find_tool_call_result(wrappers: List[ToolCallResultWrapper], tool_call_id: s
 
 
 class Compaction(BaseModel):
-    states: List[ExtendedAgentState] = [] #holds the progressive original agent state objects with attached ids
+    last_state: ExtendedAgentState = None #holds the most recent progressive original agent state object with attached ids
     aggregation: ExtendedAgentState = None #holds the aggregate state, with delta lists, to be projected for the llm
     aggregation_worker_projection: str = None
-    summary_deltas: List[DistillationDelta] = [] #holds the list of delta update from the summary_aggregate to the latest summary
     fallback: str = ""  # only holds a mechanically extracted string when llm call fails multiple times TODO: Clean this out
     enqueued_upto: int = 0 #we have sent this part to be compacted
     upto: int = 0       # history[:upto] is in the compaction

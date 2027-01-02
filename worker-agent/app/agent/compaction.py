@@ -145,13 +145,11 @@ def get_distillation_function(config: AgentRequest,
         
         compact.upto = upto
         compact.fallback = ""
-        compact.states.append(extended)
+        compact.last_state = extended
         if compact.aggregation is None:
             compact.aggregation = extended
         else:
             new_delta = get_delta(config, metrics, agent_state_delta_info, compact)
-            if new_delta is not None:
-                compact.summary_deltas.append(new_delta)
             compact.aggregation = apply_delta_to_aggregate(metrics, compact.aggregation, extended, new_delta)
             #if delta has failed, the aggregate will just append the new state
             ingest_agent_state_aggregate(compact.aggregation, agent_state_aggregate_info)
@@ -290,8 +288,7 @@ class DistillWorker:
                     # external references remain valid.
                     self._compact.upto = updated.upto
                     self._compact.fallback = updated.fallback
-                    self._compact.states.extend(updated.states)
-                    self._compact.summary_deltas.extend(updated.summary_deltas)
+                    self._compact.last_state = updated.last_state
                     self._compact.aggregation = updated.aggregation
                     self._compact.aggregation_worker_projection = updated.aggregation_worker_projection
             finally:
