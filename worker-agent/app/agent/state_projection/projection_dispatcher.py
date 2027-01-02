@@ -7,7 +7,8 @@ from contracts.inference_contracts.agent_state import (
     Observation,
     Understanding,
     Hypothesis,
-    CompletedStep
+    CompletedStep,
+    Decision,
 )
 import json
 
@@ -98,6 +99,7 @@ from agent.state_projection.Understanding import project_for_worker as worker_pr
 from agent.state_projection.Hypothesis import project_for_worker as worker_proj_hyp, project_for_delta as delta_proj_hyp
 from agent.state_projection.CompletedStep import project_for_worker as worker_proj_completed_step, project_for_delta as delta_proj_completed_step
 from agent.state_projection.Artifact import project_for_worker as worker_proj_artifact, project_for_delta as delta_proj_artifact
+from agent.state_projection.Decision import project_for_worker as worker_proj_decision, project_for_delta as delta_proj_decision
 
 # Register types
 register_projection(Observation, worker_proj_obs, delta_proj_obs)
@@ -105,3 +107,4 @@ register_projection(Understanding, worker_proj_und, delta_proj_und)
 register_projection(Hypothesis, worker_proj_hyp, delta_proj_hyp)
 register_projection(CompletedStep, worker_proj_completed_step, delta_proj_completed_step)
 register_projection(Artifact, worker_proj_artifact, delta_proj_artifact)
+register_projection(Decision, worker_proj_decision, delta_proj_decision)
