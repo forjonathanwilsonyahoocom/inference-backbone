@@ -175,6 +175,7 @@ def get_distillation_function(config: AgentRequest,
 @dataclass
 class DistillJob:
     upto: int
+    token_estimate: int
     distill_these: List[BaseMessage]
 
 # ----------------------------------------------------------------------
@@ -196,7 +197,9 @@ class DistillWorker:
         self.config: AgentRequest = config
         self.metrics: MetricsWrapper = metrics
         self.enqueued: int = 0
+        self.enqueued_token_estimate: int = 0
         self.queue_gauge = metrics.get_gauge_func("enqueued_basemessage_for_distill", "number of messages waiting for distill")
+        self.queue_token_gauge = metrics.get_gauge_func("enqueued_estimated_tokens", "number of tokens waiting for distill")
 
         # Shared compaction reference – protected by self._lock
         self._compact: Compaction = compact
@@ -215,21 +218,23 @@ class DistillWorker:
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
-    def enqueue(self, upto: int, distill_these: List[BaseMessage]) -> None:
+    def enqueue(self, upto: int, distill_these: List[BaseMessage], token_estimate: int) -> None:
         """
         Submit a new job to the worker.  The job will be processed
         asynchronously.  The `upto` value is written to
         ``self._compact.enqueued_upto`` so that callers can see the
         highest queued iteration.
         """
-        job = DistillJob(upto=upto, distill_these=distill_these)
+        job = DistillJob(upto=upto, token_estimate=token_estimate, distill_these=distill_these)
         self.incoming.put(job)
 
         with self._lock:
             # keep the queued value in sync with the latest job
             self._compact.enqueued_upto = upto
-            self.enqueued = self.enqueued + len(distill_these)
+            self.enqueued += len(distill_these)
+            self.enqueued_token_estimate += token_estimate
             self.metrics.emit(self.queue_gauge(self.enqueued))
+            self.metrics.emit(self.queue_token_gauge(self.enqueued_token_estimate))
 
     def get_latest_compact(self) -> Compaction:
         """
@@ -276,8 +281,10 @@ class DistillWorker:
                     job.distill_these,
                 )
                 with self._lock:
-                    self.enqueued = self.enqueued - len(job.distill_these)
+                    self.enqueued -= len(job.distill_these)
                     self.metrics.emit(self.queue_gauge(self.enqueued))
+                    self.enqueued_token_estimate -= job.token_estimate
+                    self.metrics.emit(self.queue_token_gauge(self.enqueued_token_estimate))
                     # Merge the updated compaction back into the live one.
                     # We keep the same object reference so that any
                     # external references remain valid.
@@ -299,6 +306,7 @@ def get_distillation(
     compact: Compaction,
     upto: int,
     distill_these: List[BaseMessage],
+    token_estimate: int,
 ) -> Compaction:
     """
     Existing synchronous path.  If ``config.async_distillation`` is true,
@@ -310,7 +318,7 @@ def get_distillation(
         worker: DistillWorker = config.internal_flags.get("distill_worker")
         if worker is None:
             worker = DistillWorker(config, metrics, compact)
-        worker.enqueue(upto, distill_these)
+        worker.enqueue(upto, distill_these, token_estimate)
 
         return worker.get_latest_compact()
 

@@ -55,7 +55,10 @@ def deduped_distillation(config: AgentRequest,
         print(f"final distillation, all_the_way_to_end = {all_the_way_to_end} ")
     seen_fingerprints = set()
     send_to_distill = []
-        
+    tokens_observed = 0
+
+    summary_gauge = metrics.get_gauge_func("estimated_unenqueued_tokens", "tokens not yet sent to compaction")
+
     token_quota = config.distill_at
         
     deduplicated: List[Iteration] = []
@@ -80,11 +83,14 @@ def deduped_distillation(config: AgentRequest,
         
     for iteration in reversed(deduplicated):
         if token_quota < 0:
-            compact = get_distillation(config, metrics, compact, iteration.iteration, send_to_distill)
+            compact = get_distillation(config, metrics, compact, iteration.iteration, send_to_distill, tokens_observed)
+            tokens_observed = 0
             send_to_distill = []
             token_quota = config.distill_at
         
-        token_quota -= iter_tokens(iteration, "model_response")
+        these_tokens = iter_tokens(iteration, "model_response")
+        token_quota -= these_tokens
+        tokens_observed += these_tokens
                     
         send_to_distill.append(iteration.model_response) 
     
@@ -93,7 +99,10 @@ def deduped_distillation(config: AgentRequest,
                 tool_content = f"{wrapper.tool_call_result}"
                 if wrapper.tool_call_result_utility is not None or wrapper.tool_call_result_chunk_query is not None:
                     tool_content = f"result_assessed: utility={getattr(wrapper, 'tool_call_result_utility', 'not assessed')}, better_focus={wrapper.tool_call_result_chunk_query}\n{tool_content}"
-                token_quota -= tool_tokens(wrapper, "tool_call_result")
+                these_tokens = tool_tokens(wrapper, "tool_call_result")
+                token_quota -= these_tokens
+                tokens_observed += these_tokens
+
                 send_to_distill.append(
                     ToolMessage(
                         content=tool_content,
@@ -103,13 +112,18 @@ def deduped_distillation(config: AgentRequest,
 
     
     if all_the_way_to_end and len(send_to_distill) > 0:
-        compact = get_distillation(config, metrics, compact, history[-1].iteration, send_to_distill)
+        compact = get_distillation(config, metrics, compact, history[-1].iteration, send_to_distil, tokens_observed)
+        tokens_observed = 0
+    
         
     if all_the_way_to_end:
         worker: DistillWorker = config.internal_flags.pop("distill_worker", None)
         if worker:
             compact = worker.drain()
-            
+
+
+    metrics.emit(summary_gauge(tokens_observed))    
+
     summary =  make_summary_message(compact, not all_the_way_to_end)
         
     return compact, summary
