@@ -145,6 +145,7 @@ def derive_message_list(config: AgentRequest,
     layer_metric_labeler_result = metrics.get_gauge_labeler_func("estimated_result_tokens_by_layer", "compressed result layers")
     
     summary_gauge = metrics.get_gauge_func("estimated_message_and_summary", "tokens in current working context")
+    summary_gauge_start = metrics.get_gauge_func("estimated_message_and_summary_start", "tokens in current working context before summary message")
     seen_fingerprints = set()
     send_to_llm = []
     
@@ -162,6 +163,7 @@ def derive_message_list(config: AgentRequest,
     for iteration in reversed(history):
     
         if (not have_inserted_summary) and (iteration.iteration < compact.upto) and summary:
+            metrics.emit(summary_gauge_start(live_total))    
             live_total = live_total + estimate_tokens(summary)
             metrics.emit(summary_gauge(live_total))    
             send_to_llm.append(AIMessage(content=summary))
@@ -243,6 +245,7 @@ tool result follows:\n"""
 
     #if we still have not inserted the summary and we have one, put it on the end
     if (not have_inserted_summary) and summary:
+        metrics.emit(summary_gauge_start(0))    
         metrics.emit(summary_gauge(estimate_tokens(summary)))    
         send_to_llm.append(AIMessage(content=summary))
         have_inserted_summary = True
